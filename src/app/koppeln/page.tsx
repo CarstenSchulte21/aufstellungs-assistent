@@ -47,7 +47,6 @@ export default async function KoppelnPage() {
     <AppShell
       nav={navFrom(session)}
       title="Telegram-Kopplung"
-      back="/"
       subtitle="Erzeuge für einen Spieler einen persönlichen Verbindungs-Link. Der Spieler öffnet ihn (oder du selbst zum Testen), tippt in Telegram auf „Start“ — danach kannst du eine Testabfrage schicken."
     >
       <KoppelnClient spieler={spieler} />

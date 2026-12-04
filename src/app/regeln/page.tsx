@@ -110,7 +110,7 @@ function Shell({
   teamId?: string;
 }) {
   return (
-    <AppShell nav={nav} title="Regeln" back="/">
+    <AppShell nav={nav} title="Regeln">
       {teams && teams.length > 1 && (
         <nav
           aria-label="Mannschaft wählen"

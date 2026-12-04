@@ -211,7 +211,7 @@ export default async function MeineSpieltagePage({
 
 function Shell({ nav, children }: { nav: Nav; children: React.ReactNode }) {
   return (
-    <AppShell nav={nav} title="Spieltagsplanung" back="/" width="sm">
+    <AppShell nav={nav} title="Spieltagsplanung" width="sm">
       {children}
     </AppShell>
   );
