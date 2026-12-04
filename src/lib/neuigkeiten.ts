@@ -22,6 +22,13 @@ export type Neuigkeit = {
 
 export const NEUIGKEITEN: Neuigkeit[] = [
   {
+    id: "2026-12-neues-design",
+    datum: "2026-12-04",
+    titel: "Neues Design, fürs Handy gemacht",
+    text: "Die App sieht jetzt anders aus und lässt sich am Handy mit dem Daumen bedienen: Die Navigation sitzt unten, alles Weitere (Passwort, Hilfe, Abmelden) findest du unter Mehr. Wie gut ein Spieltag besetzt ist, zeigt ein Streifen mit einem Feld je benötigtem Spieler. An den Funktionen hat sich nichts geändert.",
+    rollen: ["spieler", "mf", "admin"],
+  },
+  {
     id: "2026-09-kalender-export",
     datum: "2026-09-05",
     titel: "Spieltage in deinen Kalender",
