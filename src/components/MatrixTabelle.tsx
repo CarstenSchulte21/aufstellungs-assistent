@@ -222,7 +222,14 @@ export default function MatrixTabelle({
   useEffect(() => {
     const el = pager.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => el.scrollTo({ left: aktivRef.current * el.clientWidth }));
+    // Only a changed width counts: the observer also fires once on observe,
+    // before the start index has rendered, and would scroll back to day one.
+    let breite = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth === breite) return;
+      breite = el.clientWidth;
+      el.scrollTo({ left: aktivRef.current * breite });
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, [dayKey, raster]);
@@ -279,26 +286,7 @@ export default function MatrixTabelle({
       )}
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <label className="toggle">
-          <input
-            type="checkbox"
-            checked={nurLuecken}
-            onChange={(e) => setNurLuecken(e.target.checked)}
-          />
-          Nur Lücken
-        </label>
-        <label className="toggle">
-          <input
-            type="checkbox"
-            checked={vergangeneAus}
-            onChange={(e) => {
-              setVergangeneAus(e.target.checked);
-              merke("matrix_vergangene_aus", e.target.checked);
-            }}
-          />
-          Vergangene ausblenden
-        </label>
-        <div className="seg ml-auto md:hidden" role="group" aria-label="Darstellung">
+        <div className="seg flex w-full md:hidden" role="group" aria-label="Darstellung">
           <button
             type="button"
             aria-pressed={!raster}
@@ -322,6 +310,25 @@ export default function MatrixTabelle({
             Raster
           </button>
         </div>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={nurLuecken}
+            onChange={(e) => setNurLuecken(e.target.checked)}
+          />
+          Nur Lücken
+        </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={vergangeneAus}
+            onChange={(e) => {
+              setVergangeneAus(e.target.checked);
+              merke("matrix_vergangene_aus", e.target.checked);
+            }}
+          />
+          Vergangene ausblenden
+        </label>
       </div>
 
       {ohneKader && (
