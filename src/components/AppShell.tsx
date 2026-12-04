@@ -81,7 +81,10 @@ export default function AppShell({
       /* storage blocked: treat the hint as new */
     }
     setHinweisState(stand === "gesehen" || stand === "weg" ? stand : "neu");
-    if (management || !nav.spielerId || stand === "weg") return setOhneTelegram(false);
+    if (management || !nav.spielerId || stand === "weg") {
+      setOhneTelegram(false);
+      return;
+    }
     let aktuell = true;
     createClient()
       .from("spieler")

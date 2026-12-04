@@ -200,15 +200,25 @@ export default function MatrixTabelle({
   useEffect(() => {
     const box = scrollBox.current;
     const th = ersterKommendRef.current;
-    if (!box || !th || ersterKommendIdx <= 0) return;
+    if (!box) return;
+    // nothing past to skip (or past hidden): back to the first column
+    if (!th || ersterKommendIdx <= 0) {
+      // no `return box.scrollTo(...)`: newer browsers return a promise from
+      // it, and an effect may only return a cleanup function
+      box.scrollTo({ left: 0 });
+      return;
+    }
     const sticky = box.querySelector("th")?.clientWidth ?? 170;
     box.scrollTo({ left: Math.max(0, th.offsetLeft - sticky - 8), behavior: "smooth" });
   }, [ersterKommendIdx, sichtbareDays, raster]);
 
   // pager: start on the next match day whenever the set of days changes
-  const dayKey = sichtbareDays.map((d) => d.id).join(",");
+  const dayKey = days.map((d) => d.id).join(",");
   useEffect(() => {
-    const i = Math.max(0, ersterKommendIdx);
+    const i = Math.max(
+      0,
+      days.findIndex((d) => !istVorbei(d))
+    );
     setAktivIdx(i);
     const el = pager.current;
     if (el) el.scrollTo({ left: i * el.clientWidth });
@@ -260,6 +270,10 @@ export default function MatrixTabelle({
     router.push(`${basePath}?team=${id}`);
   }
 
+  // The filters act on the grid only, so they show where the grid shows:
+  // always on desktop, on a phone in the "Raster" view.
+  const nurImRaster = raster ? "" : "hidden md:inline-flex";
+
   // Match days stay visible without a squad: the schedule can exist first.
   const ohneKader = roster.length === 0;
 
@@ -310,7 +324,7 @@ export default function MatrixTabelle({
             Raster
           </button>
         </div>
-        <label className="toggle">
+        <label className={`toggle ${nurImRaster}`}>
           <input
             type="checkbox"
             checked={nurLuecken}
@@ -318,7 +332,7 @@ export default function MatrixTabelle({
           />
           Nur Lücken
         </label>
-        <label className="toggle">
+        <label className={`toggle ${nurImRaster}`}>
           <input
             type="checkbox"
             checked={vergangeneAus}
@@ -342,16 +356,6 @@ export default function MatrixTabelle({
             Noch kein Spielplan für diese Mannschaft erfasst.
           </div>
         )
-      ) : sichtbareDays.length === 0 ? (
-        // "no gaps" only when the gap filter emptied the list, not the past filter
-        vergangeneAus && days.every(istVorbei) ? (
-          <div className="sheet sheet-pad text-ink-2">Keine kommenden Spieltage.</div>
-        ) : (
-          <div className="sheet sheet-pad flex items-center gap-3 text-ink-2">
-            <Icon name="check" className="text-ja" />
-            Keine offenen Lücken.
-          </div>
-        )
       ) : (
         <>
           {/* ---------- phone: one match day at a time ---------- */}
@@ -362,7 +366,7 @@ export default function MatrixTabelle({
               role="group"
               aria-label="Spieltag wählen"
             >
-              {sichtbareDays.map((d, i) => {
+              {days.map((d, i) => {
                 const zu = zusagen(d);
                 const sel = i === aktivIdx;
                 return (
@@ -398,7 +402,7 @@ export default function MatrixTabelle({
               onScroll={onPagerScroll}
               className="snap-row -mx-4 flex overflow-x-auto"
             >
-              {sichtbareDays.map((d, i) => {
+              {days.map((d, i) => {
                 const zu = zusagen(d);
                 const fehlt = Math.max(0, need - zu);
                 return (
@@ -473,12 +477,31 @@ export default function MatrixTabelle({
               })}
             </div>
             <p className="mt-2 text-center text-sm text-ink-2" aria-live="polite">
-              Spieltag {aktivIdx + 1} von {sichtbareDays.length} · wischen zum Blättern
+              Spieltag {aktivIdx + 1} von {days.length} · wischen zum Blättern
             </p>
           </div>
 
           {/* ---------- grid: desktop always, phone on request ---------- */}
-          <section className={`sheet overflow-hidden ${raster ? "" : "hidden md:block"}`}>
+          {sichtbareDays.length === 0 && (
+            <div
+              className={`sheet sheet-pad items-center gap-3 text-ink-2 ${raster ? "flex" : "hidden md:flex"}`}
+            >
+              {/* "no gaps" only when the gap filter emptied the list, not the past filter */}
+              {vergangeneAus && days.every(istVorbei) ? (
+                "Keine kommenden Spieltage."
+              ) : (
+                <>
+                  <Icon name="check" className="text-ja" />
+                  Keine offenen Lücken.
+                </>
+              )}
+            </div>
+          )}
+          <section
+            className={`sheet overflow-hidden ${
+              sichtbareDays.length === 0 ? "hidden" : raster ? "" : "hidden md:block"
+            }`}
+          >
             <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-sm text-ink-2">
               {LEGENDE.map((k) => (
                 <li key={k} className="flex items-center gap-1.5">
