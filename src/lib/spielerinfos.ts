@@ -12,8 +12,7 @@ export type SpielerInfo = {
     | "eingeplant"
     | "aenderung"
     | "zurueckgezogen"
-    | "abwesenheit"
-    | "kopplung";
+    | "abwesenheit";
   titel: string;
   detail: string;
   datum?: string;
@@ -178,28 +177,12 @@ export async function loadSpielerInfos(
     });
   }
 
-  // 5) Eigener Status: Telegram-Kopplung fehlt
-  const { data: sp } = await supabase
-    .from("spieler")
-    .select("telegram_chat_id")
-    .eq("id", spielerId)
-    .maybeSingle();
-  if (!(sp as any)?.telegram_chat_id) {
-    infos.push({
-      typ: "kopplung",
-      titel: "Telegram ist noch nicht verbunden",
-      detail:
-        "Ohne Verbindung bekommst du keine Abfragen per Telegram. Dein Mannschaftsführer kann dir einen Verbindungs-Link schicken.",
-    });
-  }
-
   const rang: Record<SpielerInfo["typ"], number> = {
     einsatz: 0,
     eingeplant: 1,
     aenderung: 2,
     zurueckgezogen: 3,
     abwesenheit: 4,
-    kopplung: 5,
   };
   infos.sort(
     (a, b) =>

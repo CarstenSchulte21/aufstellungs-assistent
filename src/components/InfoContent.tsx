@@ -1,3 +1,5 @@
+import Icon, { type IconName } from "./Icon";
+
 type Rolle = "admin" | "mannschaftsfuehrer" | "spieler";
 
 function Card({
@@ -5,17 +7,18 @@ function Card({
   title,
   children,
 }: {
-  icon: string;
+  icon: IconName;
   title: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <h3 className="mb-1 text-[14px] font-bold text-slate-800">
-        {icon} {title}
-      </h3>
-      <div className="space-y-1 text-[13px] text-slate-600">{children}</div>
-    </div>
+    <section>
+      <h2 className="h-sub flex items-center gap-2">
+        <Icon name={icon} className="text-club" />
+        {title}
+      </h2>
+      <div className="prose-app mt-2 border-t border-line pt-3">{children}</div>
+    </section>
   );
 }
 
@@ -24,8 +27,8 @@ export default function InfoContent({ rolle }: { rolle: Rolle }) {
   const istAdmin = rolle === "admin";
 
   return (
-    <div className="space-y-4">
-      <Card icon="🏓" title="Worum geht's?">
+    <div className="space-y-8">
+      <Card icon="paddle" title="Worum geht's?">
         <p>
           Der Aufstellungs-Assistent hilft dem Verein, für jeden Spieltag
           rechtzeitig eine vollständige Mannschaft zusammenzubekommen — mit
@@ -34,10 +37,10 @@ export default function InfoContent({ rolle }: { rolle: Rolle }) {
         </p>
       </Card>
 
-      <Card icon="👤" title="Für dich als Spieler">
+      <Card icon="plan" title="Für dich als Spieler">
         <p>
           <strong>Anfragen beantworten:</strong> Du bekommst pro Spieltag eine
-          Anfrage per Telegram (oder in der App) und tippst ✅ / ❌ / 🤔. Deine
+          Anfrage per Telegram (oder in der App) und tippst Ja, Nein oder Unsicher. Deine
           Antwort landet sofort in der Matrix; du kannst sie jederzeit ändern.
         </p>
         <p>
@@ -52,7 +55,7 @@ export default function InfoContent({ rolle }: { rolle: Rolle }) {
       </Card>
 
       {istMf && (
-        <Card icon="📋" title="Für dich als Mannschaftsführer">
+        <Card icon="users" title="Für dich als Mannschaftsführer">
           <p>
             <strong>Meine Mannschaft &amp; Kader:</strong> eigene Sicht auf dein
             Team; Kader pflegen (aktiv/pausiert/inaktiv), Kanal &amp;
@@ -72,7 +75,7 @@ export default function InfoContent({ rolle }: { rolle: Rolle }) {
       )}
 
       {istAdmin && (
-        <Card icon="⚙️" title="Für dich als Admin">
+        <Card icon="settings" title="Für dich als Admin">
           <p>
             <strong>Verwaltung:</strong> Spielplan pflegen, Spielerstamm &amp;
             Mannschaftsmeldung, und die Mannschaftsführung (MF/Stellvertreter je
@@ -81,7 +84,7 @@ export default function InfoContent({ rolle }: { rolle: Rolle }) {
         </Card>
       )}
 
-      <Card icon="🔒" title="Datenschutz">
+      <Card icon="lock" title="Datenschutz">
         <p>
           <strong>Zweck:</strong> Die App verarbeitet deine Daten ausschließlich
           für die Spieltagsplanung des Vereins.

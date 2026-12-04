@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import { ladeKandidaten } from "@/lib/engine/laden";
 import type { Kandidat } from "@/lib/engine/kandidaten";
+import { navFrom } from "@/components/nav";
 import S4Client, { type S4Player, type ErsatzAnfrage } from "./S4Client";
 
 export const dynamic = "force-dynamic";
@@ -198,6 +199,7 @@ export default async function SpieltagPage({
 
   return (
     <S4Client
+      nav={navFrom(session)}
       spiel={{
         id: (spiel as any).id,
         spieltag_nr: (spiel as any).spieltag_nr,

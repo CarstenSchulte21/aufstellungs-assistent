@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import AuthFrame from "@/components/AuthFrame";
 
 // Schließt die Anmeldung ab: liest die Tokens aus dem URL-Fragment (Implicit-
 // Flow) und setzt die Session. Funktioniert in jedem Browser/Gerät, weil kein
@@ -30,12 +31,12 @@ export default function AuthFinish() {
   }, []);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600 shadow-sm">
+    <AuthFrame title="Anmeldung">
+      <p className="text-ink-2" role="status">
         {fehler
           ? "Anmeldung fehlgeschlagen. Du wirst zur Anmeldung zurückgeleitet…"
           : "Anmeldung wird abgeschlossen…"}
-      </div>
-    </main>
+      </p>
+    </AuthFrame>
   );
 }

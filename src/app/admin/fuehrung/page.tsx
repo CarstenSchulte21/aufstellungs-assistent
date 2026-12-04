@@ -1,3 +1,5 @@
+import AppShell from "@/components/AppShell";
+import { navFrom } from "@/components/nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
@@ -51,24 +53,14 @@ export default async function FuehrungPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-primary text-white">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <a href="/admin" className="text-blue-100 hover:text-white">
-            ←
-          </a>
-          <div className="mr-auto text-[15px] font-bold">Mannschaftsführung</div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 py-5">
-        <p className="mb-4 text-sm text-slate-600">
+    <AppShell nav={navFrom(session)} title="Mannschaftsführung" back="/admin" width="md">
+        <p className="mb-4 text-sm text-ink-2">
           Lege pro Mannschaft den Mannschaftsführer und optional einen
           Stellvertreter fest. Beide erhalten Schreibrechte und die eigene
           Mannschafts-Sicht — sobald ihr Login mit dem Spieler verknüpft ist
           (gleiche E-Mail beim ersten Login).
         </p>
         <FuehrungClient teams={rows} alle={alle} />
-      </main>
-    </div>
+    </AppShell>
   );
 }

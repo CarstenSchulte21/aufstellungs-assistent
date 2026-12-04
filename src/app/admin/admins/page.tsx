@@ -1,3 +1,5 @@
+import AppShell from "@/components/AppShell";
+import { navFrom } from "@/components/nav";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getAdmin } from "@/lib/supabase/admin";
@@ -37,24 +39,14 @@ export default async function AdminsPage() {
     });
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-primary text-white">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <a href="/admin" className="text-blue-100 hover:text-white">
-            ←
-          </a>
-          <div className="mr-auto text-[15px] font-bold">Administratoren</div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 py-5">
-        <p className="mb-4 text-[13px] text-slate-600">
+    <AppShell nav={navFrom(session)} title="Administratoren" back="/admin" width="md">
+        <p className="mb-4 text-sm text-ink-2">
           Als Besitzer kannst du anderen angemeldeten Nutzern das Admin-Recht
           geben oder entziehen. Ein Admin hat volle Verwaltungsrechte, kann aber
           selbst <strong>keine</strong> weiteren Admins ernennen. Das
           Besitzer-Kennzeichen wird nur direkt in der Datenbank vergeben.
         </p>
         <AdminsClient users={users} />
-      </main>
-    </div>
+    </AppShell>
   );
 }

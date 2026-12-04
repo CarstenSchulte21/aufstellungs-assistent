@@ -1,3 +1,5 @@
+import AppShell from "@/components/AppShell";
+import { navFrom } from "@/components/nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
@@ -44,23 +46,12 @@ export default async function SpielplanPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-primary text-white">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
-          <a href="/admin" className="text-blue-100 hover:text-white">
-            ←
-          </a>
-          <div className="mr-auto text-[15px] font-bold">Spielplan-Verwaltung</div>
-          <span className="text-[12px] text-blue-200">{hs?.bezeichnung}</span>
-        </div>
-      </header>
-      <main className="mx-auto max-w-5xl px-4 py-5">
+    <AppShell nav={navFrom(session)} title="Spielplan-Verwaltung" back="/admin" subtitle={hs?.bezeichnung} width="lg">
         <SpielplanClient
           halbserieId={halbserieId}
           teams={(teams ?? []) as TeamOpt[]}
           rows={rows}
         />
-      </main>
-    </div>
+    </AppShell>
   );
 }

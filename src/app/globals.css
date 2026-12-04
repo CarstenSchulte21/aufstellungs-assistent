@@ -2,18 +2,469 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --primary: #123c73;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 5rem;
+  }
+
+  html,
+  body {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
+
+  body {
+    @apply bg-ground font-sans text-base text-ink;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+    caret-color: theme("colors.club.DEFAULT");
+    accent-color: theme("colors.club.DEFAULT");
+  }
+
+  ::selection {
+    background: theme("colors.club.DEFAULT");
+    color: #fff;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 2px solid theme("colors.club.DEFAULT");
+    outline-offset: 2px;
+  }
+
+  /* on the blue shell and the score cards the ring is white */
+  .on-shell :focus-visible {
+    outline-color: #fff;
+  }
+
+  /* Bare form controls: screens that write no classes still get the system. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    @apply rounded-lg border border-line-strong bg-surface px-3 text-base text-ink;
+    min-height: 2.75rem;
+    transition: border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  textarea {
+    @apply py-2;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-ink-3;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply border-club;
+    outline: 2px solid theme("colors.club.DEFAULT");
+    outline-offset: 0;
+  }
+
+  input:disabled,
+  select:disabled,
+  textarea:disabled {
+    @apply bg-sunken text-ink-3;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply h-5 w-5 flex-none;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* dense desktop tables may use a lower control; a finger never gets one */
+  @media (pointer: fine) and (min-width: 768px) {
+    .dense input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+    .dense select {
+      min-height: 2.25rem;
+      @apply px-2 text-sm;
+    }
+
+
+  }
+
+  .dense td {
+    white-space: nowrap;
+  }
+
+  summary {
+    cursor: pointer;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
 }
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
+@layer components {
+  /* ---- type ---- */
+  .cond {
+    font-stretch: 75%;
+  }
+
+  .h-page {
+    @apply text-2xl font-bold tracking-tight text-ink;
+  }
+
+  .h-section {
+    @apply text-lg font-bold text-ink;
+  }
+
+  .h-sub {
+    @apply text-base font-semibold text-ink;
+  }
+
+  .meta {
+    @apply text-sm text-ink-2;
+  }
+
+  .prose-app {
+    @apply max-w-[68ch] space-y-3 text-base leading-relaxed text-ink-2;
+  }
+
+  .prose-app strong {
+    @apply font-semibold text-ink;
+  }
+
+  /* ---- surfaces: one ply, white on the tinted ground ---- */
+  .sheet {
+    @apply rounded-card border border-line bg-surface;
+  }
+
+  .sheet-pad {
+    @apply p-4 sm:p-5;
+  }
+
+  .rows > * + * {
+    @apply border-t border-line;
+  }
+
+  .row {
+    @apply flex items-center gap-3 px-4 py-3;
+    min-height: 3.5rem;
+  }
+
+  a.row,
+  button.row {
+    transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  a.row:hover,
+  button.row:hover {
+    @apply bg-ground;
+  }
+
+  /* past and cancelled entries step back by tone, never by opacity */
+  .vorbei {
+    @apply bg-ground;
+  }
+
+  .vorbei .font-bold,
+  .vorbei .font-medium,
+  .vorbei strong {
+    @apply font-normal text-ink-2;
+  }
+
+  /* ---- buttons ---- */
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-transparent px-4 text-base font-semibold;
+    min-height: 2.75rem;
+    transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 120ms;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  .btn:disabled {
+    @apply opacity-50;
+  }
+
+  .btn-primary {
+    @apply bg-club text-white hover:bg-club-deep;
+  }
+
+  .btn-secondary {
+    @apply border-line-strong bg-surface text-ink hover:border-club hover:text-club;
+  }
+
+  .btn-ghost {
+    @apply text-club hover:bg-club-soft;
+  }
+
+  .btn-danger {
+    @apply border-nein-line bg-surface text-nein hover:bg-nein-bg;
+  }
+
+  .btn-ja {
+    @apply border-ja-line bg-surface text-ja hover:bg-ja-bg;
+  }
+
+  .btn-ja[aria-pressed="true"],
+  .btn-ja-solid {
+    @apply border-ja-solid bg-ja-solid text-white hover:bg-ja;
+  }
+
+  .btn-nein {
+    @apply border-nein-line bg-surface text-nein hover:bg-nein-bg;
+  }
+
+  .btn-nein[aria-pressed="true"] {
+    @apply border-nein-solid bg-nein-solid text-white hover:bg-nein;
+  }
+
+  .btn-sm {
+    @apply px-3 text-sm;
+  }
+
+  @media (pointer: fine) and (min-width: 768px) {
+    .btn-sm {
+      min-height: 2.25rem;
+    }
+  }
+
+  .btn-icon {
+    @apply px-0;
+    width: 2.75rem;
+  }
+
+  .link {
+    @apply font-medium text-club underline decoration-club-line decoration-2 hover:decoration-club;
+  }
+
+  /* text-only action inside a row; padded to a 44 px target */
+  .link-btn {
+    @apply inline-flex items-center rounded-lg px-2 text-sm font-semibold text-club hover:bg-club-soft;
+    min-height: 2.75rem;
+  }
+
+  .link-btn-danger {
+    @apply text-nein hover:bg-nein-bg;
+  }
+
+  /* ---- labels and fields ---- */
+  .label {
+    @apply block text-sm font-semibold text-ink;
+  }
+
+  .label > input,
+  .label > select,
+  .label > textarea {
+    @apply mt-1 block w-full font-normal;
+  }
+
+  .hint {
+    @apply text-sm text-ink-2;
+  }
+
+  .check {
+    @apply flex items-start gap-3 py-2 text-base text-ink;
+    min-height: 2.75rem;
+  }
+
+  .check > input {
+    @apply mt-0.5;
+  }
+
+  /* filter toggle: a real checkbox drawn as a pill */
+  .toggle {
+    @apply inline-flex cursor-pointer select-none items-center gap-2 rounded-full border border-line-strong bg-surface px-3 text-sm font-semibold text-ink-2;
+    min-height: 2.75rem;
+    transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .toggle:has(input:checked) {
+    @apply border-club bg-club text-white;
+  }
+
+  .toggle:has(input:focus-visible) {
+    outline: 2px solid theme("colors.club.DEFAULT");
+    outline-offset: 2px;
+  }
+
+  .toggle > input {
+    @apply sr-only;
+  }
+
+  /* segmented control (tabs, role switch, squad status) */
+  .seg {
+    @apply inline-flex rounded-lg bg-sunken p-1;
+  }
+
+  .seg > * {
+    @apply inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-semibold text-ink-2;
+    min-height: 2.25rem;
+    transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @media (pointer: coarse) {
+    .seg > * {
+      min-height: 2.75rem;
+    }
+  }
+
+  .seg > [aria-pressed="true"],
+  .seg > [aria-selected="true"],
+  .seg > [aria-current="page"] {
+    @apply bg-surface text-club shadow-raised;
+  }
+
+  /* team picker and other pill links */
+  .pill {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong bg-surface px-4 text-sm font-semibold text-ink-2 hover:border-club hover:text-club;
+    min-height: 2.75rem;
+    transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .pill[aria-current="page"],
+  .pill[aria-pressed="true"] {
+    @apply border-club bg-club text-white hover:text-white;
+  }
+
+  /* ---- tags ---- */
+  .tag {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-md bg-sunken px-1.5 py-0.5 text-xs font-semibold text-ink-2;
+  }
+
+  .tag-ja {
+    @apply bg-ja-bg text-ja;
+  }
+
+  .tag-nein {
+    @apply bg-nein-bg text-nein;
+  }
+
+  .tag-warm {
+    @apply bg-warm-bg text-warm;
+  }
+
+  .tag-frage {
+    @apply bg-frage-bg text-frage;
+  }
+
+  /* ---- notices ---- */
+  .notice {
+    @apply flex items-start gap-3 rounded-lg border border-club-line bg-club-soft px-4 py-3 text-sm text-ink;
+  }
+
+  .notice-ja {
+    @apply border-ja-line bg-ja-bg;
+  }
+
+  .notice-nein {
+    @apply border-nein-line bg-nein-bg;
+  }
+
+  /* ---- data tables (admin, matrix): strict hairline grid ---- */
+  .table-app {
+    @apply w-full border-collapse text-sm;
+  }
+
+  .table-app th {
+    @apply border-b border-line-strong bg-ground px-3 py-2 text-left text-xs font-semibold text-ink-2;
+  }
+
+  .table-app td {
+    @apply border-b border-line px-3 py-2 align-middle;
+  }
+
+  .table-app tbody tr:hover {
+    @apply bg-ground;
+  }
+
+  /* ---- the score: one slot per needed player, filled per yes-answer ---- */
+  .score {
+    @apply inline-flex items-center align-middle;
+    gap: 0.14em;
+  }
+
+  .score-slot {
+    width: 0.5em;
+    height: 0.3em;
+    border-radius: 0.09em;
+    box-shadow: inset 0 0 0 1px theme("colors.line.strong");
+  }
+
+  .score-slot[data-on="true"] {
+    @apply bg-board shadow-none;
+  }
+
+  .score[data-full="true"] .score-slot {
+    @apply bg-ja-solid;
+  }
+
+  /* on navy and club-blue surfaces the slots are white */
+  .on-board .score-slot {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+  }
+
+  .on-board .score-slot[data-on="true"] {
+    @apply bg-white shadow-none;
+  }
+
+  /* bottom tab bar clearance incl. the iOS home indicator */
+  .pb-tabbar {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+
+  .snap-row {
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .snap-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: theme("colors.line.strong") transparent;
+  }
 }
 
-body {
-  color: #1f2937;
-  background: #f8fafc;
-  -webkit-font-smoothing: antialiased;
+@keyframes sheet-up {
+  from {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+dialog.menu[open] {
+  animation: sheet-up 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+dialog::backdrop {
+  background: rgb(14 31 56 / 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

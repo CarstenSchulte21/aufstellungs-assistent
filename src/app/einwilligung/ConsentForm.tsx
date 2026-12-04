@@ -25,38 +25,30 @@ export default function ConsentForm() {
   }
 
   return (
-    <div className="mt-5">
-      <label className="flex items-start gap-2 text-sm text-slate-700">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => setChecked(e.target.checked)}
-          className="mt-0.5 h-4 w-4"
-        />
+    <div className="mt-6 border-t border-line pt-4">
+      <label className="check">
+        <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
         <span>
           Ich habe die Informationen gelesen und willige in die Verarbeitung
           meiner Daten zu diesem Zweck ein.
         </span>
       </label>
 
-      <div className="mt-4 flex items-center gap-3">
-        <button
-          onClick={accept}
-          disabled={!checked || busy}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-50"
-        >
+      {fehler && (
+        <p className="notice notice-nein mt-3" role="alert">
+          Fehler: {fehler}
+        </p>
+      )}
+      <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <button onClick={accept} disabled={!checked || busy} className="btn btn-primary">
           {busy ? "Speichern…" : "Einwilligen und starten"}
         </button>
         <form action="/auth/signout" method="post">
-          <button
-            type="submit"
-            className="text-sm font-medium text-slate-500 hover:underline"
-          >
+          <button type="submit" className="btn btn-ghost w-full">
             Abmelden
           </button>
         </form>
       </div>
-      {fehler && <p className="mt-2 text-sm text-rose-600">Fehler: {fehler}</p>}
     </div>
   );
 }

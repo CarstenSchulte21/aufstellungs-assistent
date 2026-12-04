@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Tag } from "@/components/Status";
 
 export type Spiel = {
   id: string;
@@ -111,90 +112,89 @@ export default function SpieltageListe({
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-end">
-        <label className="flex items-center gap-2 text-[12px] font-medium text-slate-600">
+      <div className="mb-5 flex justify-end">
+        <label className="toggle">
           <input
             type="checkbox"
             checked={vergangeneAus}
             onChange={(e) => toggle(e.target.checked)}
-            className="h-4 w-4"
           />
           Vergangene ausblenden
         </label>
       </div>
 
       {gruppen.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
+        <div className="sheet sheet-pad text-ink-2">
           {vergangeneAus
             ? "Keine kommenden Spieltage."
             : "Für die laufende Halbserie sind noch keine Spieltage angelegt."}
         </div>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-7">
           {gruppen.map((g, gi) => {
-            const gruppeVorbei = !g.hatKommend;
             const zeigeHeuteLinie = gi === ersteKommendIdx && ersteKommendIdx > 0;
             return (
               <div key={g.key}>
                 {zeigeHeuteLinie && (
                   <div
                     ref={heuteRef}
-                    className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-primary"
+                    className="cond mb-7 flex scroll-mt-20 items-center gap-3 text-sm font-bold text-club"
                   >
-                    <span className="h-px flex-1 bg-primary/30" />
-                    Heute — ab hier kommende Spiele
-                    <span className="h-px flex-1 bg-primary/30" />
+                    <span className="h-0.5 flex-1 bg-club" />
+                    Heute · ab hier kommende Spiele
+                    <span className="h-0.5 flex-1 bg-club" />
                   </div>
                 )}
-                <section className={gruppeVorbei ? "opacity-60" : ""}>
-                  <div className="mb-1.5 flex items-baseline gap-2">
-                    <h2 className="text-[13px] font-bold uppercase tracking-wide text-primary">
-                      KW {g.kw}
-                    </h2>
-                    <span className="text-[12px] text-slate-400">{g.jahr}</span>
-                  </div>
-                  <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                    {g.spiele.map((s, i) => {
+                <section>
+                  <h2 className="mb-2 flex items-baseline gap-2">
+                    <span className="h-sub">KW {g.kw}</span>
+                    <span className="text-sm text-ink-2">{g.jahr}</span>
+                  </h2>
+                  <ul className="sheet rows overflow-hidden">
+                    {g.spiele.map((s) => {
                       const abgesetzt = s.status === "abgesetzt";
                       const sVorbei = vorbei(s);
                       return (
-                        <a
-                          key={s.id}
-                          href={`/spieltag/${s.id}`}
-                          className={`flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 text-[13px] hover:bg-slate-50 ${
-                            i > 0 ? "border-t border-slate-100" : ""
-                          } ${abgesetzt || (sVorbei && !gruppeVorbei) ? "opacity-60" : ""}`}
-                        >
-                          <span className="w-28 shrink-0 font-medium text-slate-700">
-                            {fmtTag(s.datum)}
-                            {s.uhrzeit ? (
-                              <span className="ml-1 text-slate-400">
-                                {String(s.uhrzeit).slice(0, 5)}
-                              </span>
-                            ) : null}
-                          </span>
-                          <span className="w-32 shrink-0 font-semibold text-slate-900">
-                            {s.teamName}
-                          </span>
-                          <span
-                            className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
-                              s.heim
-                                ? "bg-emerald-50 text-emerald-700"
-                                : "bg-slate-100 text-slate-600"
-                            }`}
+                        <li key={s.id}>
+                          <a
+                            href={`/spieltag/${s.id}`}
+                            className={`row py-2 ${abgesetzt || sVorbei ? "vorbei" : ""}`}
                           >
-                            {s.heim ? "Heim" : "Ausw."}
-                          </span>
-                          <span className="mr-auto text-slate-700">{s.gegner}</span>
-                          {abgesetzt && (
-                            <span className="shrink-0 rounded bg-rose-50 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">
-                              abgesetzt
+                            <time dateTime={s.datum} className="cond w-[4.25rem] flex-none text-sm">
+                              <span className="block font-bold">{fmtTag(s.datum)}</span>
+                              {s.uhrzeit && (
+                                <span className="block text-ink-2">{s.uhrzeit.slice(0, 5)}</span>
+                              )}
+                            </time>
+                            <span className="mr-auto min-w-0">
+                              <span
+                                className={`block truncate font-bold ${abgesetzt ? "line-through" : ""}`}
+                              >
+                                {s.teamName}
+                              </span>
+                              <span className="block truncate text-sm text-ink-2">
+                                {s.heim ? "Heim" : "Auswärts"} gegen {s.gegner}
+                              </span>
                             </span>
-                          )}
-                        </a>
+                            {abgesetzt && <Tag tone="nein">abgesetzt</Tag>}
+                            {/* repeats the line above for scanning down the column */}
+                            <span
+                              aria-hidden
+                              className={`cond flex h-7 w-7 flex-none items-center justify-center rounded-md text-xs font-bold ${
+                                s.heim
+                                  ? sVorbei
+                                    ? "bg-sunken"
+                                    : "bg-club text-white"
+                                  : "border border-line-strong text-ink-2"
+                              }`}
+                            >
+                              {s.heim ? "H" : "A"}
+                            </span>
+                          </a>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 </section>
               </div>
             );

@@ -51,20 +51,20 @@ export default function FuehrungClient({
     setBusy(null);
     setInfo((i) => ({
       ...i,
-      [t.id]: error ? "Fehler: " + error.message : "Gespeichert ✓",
+      [t.id]: error ? "Fehler: " + error.message : "Gespeichert.",
     }));
     router.refresh();
   }
 
   return (
-    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+    <div className="sheet rows overflow-hidden">
       {teams.map((t) => {
         const s = state[t.id];
         return (
           <div key={t.id} className="p-4">
-            <div className="mb-2 font-semibold text-slate-900">{t.name}</div>
+            <div className="mb-2 font-semibold text-ink">{t.name}</div>
             <div className="flex flex-wrap items-end gap-3">
-              <label className="text-[12px] text-slate-600">
+              <label className="text-sm text-ink-2">
                 Mannschaftsführer
                 <select
                   value={s.mf}
@@ -74,7 +74,7 @@ export default function FuehrungClient({
                       [t.id]: { ...st[t.id], mf: e.target.value },
                     }))
                   }
-                  className="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                  className="mt-1 block w-full"
                 >
                   <option value="">— keiner —</option>
                   {alle.map((k) => (
@@ -84,7 +84,7 @@ export default function FuehrungClient({
                   ))}
                 </select>
               </label>
-              <label className="text-[12px] text-slate-600">
+              <label className="text-sm text-ink-2">
                 Stellvertreter (optional)
                 <select
                   value={s.stellv}
@@ -94,7 +94,7 @@ export default function FuehrungClient({
                       [t.id]: { ...st[t.id], stellv: e.target.value },
                     }))
                   }
-                  className="mt-1 block rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+                  className="mt-1 block w-full"
                 >
                   <option value="">— keiner —</option>
                   {alle
@@ -109,12 +109,12 @@ export default function FuehrungClient({
               <button
                 onClick={() => save(t)}
                 disabled={busy === t.id}
-                className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+                className="btn btn-primary btn-sm"
               >
                 Speichern
               </button>
               {info[t.id] && (
-                <span className="text-[12px] text-slate-500">{info[t.id]}</span>
+                <span className="text-sm text-ink-3">{info[t.id]}</span>
               )}
             </div>
           </div>

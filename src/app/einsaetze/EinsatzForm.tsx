@@ -38,7 +38,7 @@ export default function EinsatzForm({
       quelle: "admin",
     });
     setBusy(false);
-    setMsg(error ? "Fehler: " + error.message : "Einsatz nachgetragen ✓");
+    setMsg(error ? "Fehler: " + error.message : "Einsatz nachgetragen.");
     if (!error) {
       setSpielerId("");
       setDatum("");
@@ -47,60 +47,47 @@ export default function EinsatzForm({
   }
 
   return (
-    <form
-      onSubmit={add}
-      className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-4"
-    >
-      <h3 className="w-full text-[14px] font-bold text-slate-800">
-        Einsatz manuell nachtragen (Admin)
-      </h3>
-      <select
-        value={spielerId}
-        onChange={(e) => setSpielerId(e.target.value)}
-        required
-        className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-      >
-        <option value="">— Spieler —</option>
-        {spieler.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.label}
-          </option>
-        ))}
-      </select>
-      <select
-        value={teamId}
-        onChange={(e) => setTeamId(e.target.value)}
-        className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-      >
-        {teams.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.label}
-          </option>
-        ))}
-      </select>
-      <input
-        type="date"
-        value={datum}
-        onChange={(e) => setDatum(e.target.value)}
-        required
-        className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-      />
-      <label className="flex items-center gap-2 text-[13px] text-slate-600">
-        <input
-          type="checkbox"
-          checked={ersatz}
-          onChange={(e) => setErsatz(e.target.checked)}
-        />
-        Ersatzeinsatz
-      </label>
-      <button
-        type="submit"
-        disabled={busy}
-        className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
-      >
-        Nachtragen
-      </button>
-      {msg && <span className="text-[12px] text-slate-600">{msg}</span>}
-    </form>
+    <section>
+      <h2 className="h-section mb-3">Einsatz manuell nachtragen (Admin)</h2>
+      <form onSubmit={add} className="sheet sheet-pad grid gap-4 sm:grid-cols-3 sm:items-end">
+        <label className="label">
+          Spieler
+          <select value={spielerId} onChange={(e) => setSpielerId(e.target.value)} required>
+            <option value="">— Spieler —</option>
+            {spieler.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="label">
+          Mannschaft
+          <select value={teamId} onChange={(e) => setTeamId(e.target.value)}>
+            {teams.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="label">
+          Datum
+          <input type="date" value={datum} onChange={(e) => setDatum(e.target.value)} required />
+        </label>
+        <label className="check sm:col-span-2">
+          <input type="checkbox" checked={ersatz} onChange={(e) => setErsatz(e.target.checked)} />
+          Ersatzeinsatz
+        </label>
+        <button type="submit" disabled={busy} className="btn btn-primary">
+          Nachtragen
+        </button>
+        {msg && (
+          <p className="text-sm text-ink-2 sm:col-span-3" role="status">
+            {msg}
+          </p>
+        )}
+      </form>
+    </section>
   );
 }

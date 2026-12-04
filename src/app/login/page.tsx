@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import AuthFrame from "@/components/AuthFrame";
+import Icon from "@/components/Icon";
 
 export default function LoginPage() {
   const [modus, setModus] = useState<"anmelden" | "registrieren" | "vergessen">(
@@ -72,176 +74,155 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-lg text-white">
-            🏓
-          </div>
-          <div>
-            <h1 className="text-base font-bold leading-tight text-slate-900">
-              Aufstellungs-Assistent
-            </h1>
-            <p className="text-[12px] text-slate-500">
-              {modus === "anmelden"
-                ? "Anmeldung"
-                : modus === "registrieren"
-                ? "Konto anlegen"
-                : "Passwort zurücksetzen"}
-            </p>
-          </div>
-        </div>
-
-        {modus === "vergessen" ? (
-          <div className="space-y-3">
-            {gesendet ? (
-              <div className="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-800">
+    <AuthFrame
+      title={
+        modus === "anmelden"
+          ? "Anmelden"
+          : modus === "registrieren"
+          ? "Konto anlegen"
+          : "Passwort zurücksetzen"
+      }
+    >
+      {modus === "vergessen" ? (
+        <div className="space-y-4">
+          {gesendet ? (
+            <div className="notice notice-ja">
+              <Icon name="check" className="mt-0.5 text-ja" />
+              <div>
                 <p className="font-semibold">E-Mail ist unterwegs.</p>
                 <p className="mt-1">
                   Öffne den Link in der Mail — am besten in diesem Browser.
                   Danach kannst du direkt ein neues Passwort setzen.
                 </p>
               </div>
-            ) : (
-              <form onSubmit={resetSenden} className="space-y-3">
-                <p className="text-[13px] text-slate-600">
-                  Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit
-                  dem du ein neues Passwort setzen kannst.
+            </div>
+          ) : (
+            <form onSubmit={resetSenden} className="space-y-4">
+              <p className="text-ink-2">
+                Gib deine E-Mail-Adresse ein. Wir schicken dir einen Link, mit
+                dem du ein neues Passwort setzen kannst.
+              </p>
+              <label className="label">
+                E-Mail-Adresse
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                />
+              </label>
+              <button type="submit" disabled={busy} className="btn btn-primary w-full">
+                {busy ? "Wird gesendet…" : "Link senden"}
+              </button>
+              {fehler && (
+                <p className="notice notice-nein" role="alert">
+                  {fehler}
                 </p>
-                <label className="block text-sm font-medium text-slate-700">
-                  E-Mail-Adresse
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    autoComplete="email"
-                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-                  />
-                </label>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
-                >
-                  {busy ? "Wird gesendet…" : "Link senden"}
-                </button>
-                {fehler && <p className="text-sm text-rose-600">{fehler}</p>}
-              </form>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setModus("anmelden");
-                setFehler("");
-                setGesendet(false);
-              }}
-              className="text-[12px] text-slate-500 hover:underline"
-            >
-              ← Zurück zur Anmeldung
-            </button>
-            <p className="text-[12px] text-slate-400">
-              Keine Mail bekommen? Melde dich beim Admin — er kann dir direkt ein
-              neues Passwort setzen.
-            </p>
-          </div>
-        ) : (
-        <>
-        <div className="mb-4 flex rounded-lg bg-slate-100 p-1 text-sm font-medium">
+              )}
+            </form>
+          )}
           <button
             type="button"
             onClick={() => {
               setModus("anmelden");
               setFehler("");
-            }}
-            className={`flex-1 rounded-md px-3 py-1.5 transition ${
-              modus === "anmelden"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500"
-            }`}
-          >
-            Anmelden
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setModus("registrieren");
-              setFehler("");
-            }}
-            className={`flex-1 rounded-md px-3 py-1.5 transition ${
-              modus === "registrieren"
-                ? "bg-white text-slate-900 shadow-sm"
-                : "text-slate-500"
-            }`}
-          >
-            Erstes Mal
-          </button>
-        </div>
-
-        <form onSubmit={submit} className="space-y-3">
-          <label className="block text-sm font-medium text-slate-700">
-            E-Mail-Adresse
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="du@verein.de"
-              autoComplete="email"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-            />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Passwort
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={pw}
-              onChange={(e) => setPw(e.target.value)}
-              placeholder={modus === "registrieren" ? "mind. 6 Zeichen" : "••••••••"}
-              autoComplete={
-                modus === "registrieren" ? "new-password" : "current-password"
-              }
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
-          >
-            {busy
-              ? "Bitte warten…"
-              : modus === "registrieren"
-              ? "Konto anlegen & anmelden"
-              : "Anmelden"}
-          </button>
-          {fehler && <p className="text-sm text-rose-600">{fehler}</p>}
-        </form>
-
-        {modus === "anmelden" && (
-          <button
-            type="button"
-            onClick={() => {
-              setModus("vergessen");
-              setFehler("");
               setGesendet(false);
             }}
-            className="pt-3 text-[12px] font-medium text-primary hover:underline"
+            className="link-btn -ml-2"
           >
-            Passwort vergessen?
+            <Icon name="chevron-left" size={16} />
+            Zurück zur Anmeldung
           </button>
-        )}
+          <p className="hint">
+            Keine Mail bekommen? Melde dich beim Admin — er kann dir direkt ein
+            neues Passwort setzen.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="seg mb-5 flex" role="group" aria-label="Anmelden oder Konto anlegen">
+            <button
+              type="button"
+              aria-pressed={modus === "anmelden"}
+              onClick={() => {
+                setModus("anmelden");
+                setFehler("");
+              }}
+            >
+              Anmelden
+            </button>
+            <button
+              type="button"
+              aria-pressed={modus === "registrieren"}
+              onClick={() => {
+                setModus("registrieren");
+                setFehler("");
+              }}
+            >
+              Erstes Mal
+            </button>
+          </div>
 
-        <p className="pt-3 text-[12px] text-slate-400">
-          {modus === "registrieren"
-            ? "Nutze die E-Mail-Adresse, die dein Mannschaftsführer hinterlegt hat — nur dann wirst du deinem Spielerprofil zugeordnet."
-            : "Zum ersten Mal hier? Wechsle oben auf den Reiter für neue Konten und lege dir ein Passwort an."}
-        </p>
+          <form onSubmit={submit} className="space-y-4">
+            <label className="label">
+              E-Mail-Adresse
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="du@verein.de"
+                autoComplete="email"
+              />
+            </label>
+            <label className="label">
+              Passwort
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={pw}
+                onChange={(e) => setPw(e.target.value)}
+                placeholder={modus === "registrieren" ? "mind. 6 Zeichen" : undefined}
+                autoComplete={modus === "registrieren" ? "new-password" : "current-password"}
+              />
+            </label>
+            {fehler && (
+              <p className="notice notice-nein" role="alert">
+                {fehler}
+              </p>
+            )}
+            <button type="submit" disabled={busy} className="btn btn-primary w-full">
+              {busy
+                ? "Bitte warten…"
+                : modus === "registrieren"
+                ? "Konto anlegen & anmelden"
+                : "Anmelden"}
+            </button>
+          </form>
+
+          {modus === "anmelden" && (
+            <button
+              type="button"
+              onClick={() => {
+                setModus("vergessen");
+                setFehler("");
+                setGesendet(false);
+              }}
+              className="link-btn -ml-2 mt-2"
+            >
+              Passwort vergessen?
+            </button>
+          )}
+
+          <p className="hint mt-4">
+            {modus === "registrieren"
+              ? "Nutze die E-Mail-Adresse, die dein Mannschaftsführer hinterlegt hat — nur dann wirst du deinem Spielerprofil zugeordnet."
+              : "Zum ersten Mal hier? Wechsle oben auf „Erstes Mal“ und lege dir ein Passwort an."}
+          </p>
         </>
-        )}
-      </div>
-    </main>
+      )}
+    </AuthFrame>
   );
 }

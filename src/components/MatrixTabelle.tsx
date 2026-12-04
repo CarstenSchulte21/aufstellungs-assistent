@@ -3,20 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import type { MatrixData, TeamRow, RosterPlayer, Day } from "@/lib/matrix";
-
-const STATUS_UI: Record<string, { label: string; chip: string; cls: string }> = {
-  zugesagt: { label: "Zugesagt", chip: "✓", cls: "bg-emerald-100 text-emerald-700 border-emerald-200" },
-  unsicher: { label: "Unsicher", chip: "~", cls: "bg-amber-100 text-amber-700 border-amber-200" },
-  angefragt: { label: "Angefragt", chip: "?", cls: "bg-amber-100 text-amber-700 border-amber-200" },
-  erinnert: { label: "Erinnert", chip: "?", cls: "bg-amber-100 text-amber-700 border-amber-200" },
-  abgesagt: { label: "Abgesagt", chip: "✕", cls: "bg-rose-100 text-rose-600 border-rose-200" },
-  keine_antwort: { label: "Keine Antwort", chip: "○", cls: "bg-slate-100 text-slate-400 border-slate-200" },
-  extern_verplant: { label: "Extern verplant", chip: "⊘", cls: "bg-slate-100 text-slate-400 border-slate-200" },
-  nicht_angefragt: { label: "Nicht angefragt", chip: "–", cls: "bg-slate-50 text-slate-300 border-slate-100" },
-  pausiert: { label: "Pausiert", chip: "–", cls: "bg-slate-50 text-slate-300 border-slate-100" },
-  inaktiv: { label: "Inaktiv", chip: "–", cls: "bg-slate-50 text-slate-300 border-slate-100" },
-};
+import type { MatrixData, TeamRow, RosterPlayer, Day, Cell } from "@/lib/matrix";
+import Icon from "./Icon";
+import Score from "./Score";
+import { zusagen as zusagenVon } from "./stand";
+import { StatusMark, Tag, statusOf } from "./Status";
 
 function fmtDatum(iso: string) {
   return new Date(iso + "T00:00:00").toLocaleDateString("de-DE", {
@@ -26,7 +17,15 @@ function fmtDatum(iso: string) {
   });
 }
 
-// Heutiges Datum in Europe/Berlin als "YYYY-MM-DD" (für Vergangenheits-Vergleich)
+function fmtLang(iso: string) {
+  return new Date(iso + "T00:00:00").toLocaleDateString("de-DE", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+}
+
+// Today in Europe/Berlin as "YYYY-MM-DD" (to compare against match dates)
 function berlinHeute(): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Berlin",
@@ -36,31 +35,73 @@ function berlinHeute(): string {
   }).format(new Date());
 }
 
-// Dezente Kennzeichnung im Tageskopf: verlegt (mit ursprünglichem Datum) bzw.
-// gerade in Verlegungs-Klärung.
+// Moved (with the original date) or currently being renegotiated.
 function VerlegtMarker({ d }: { d: Day }) {
   if (!d.verlegtVon && !d.inKlaerung) return null;
   return (
-    <div className="mt-0.5 flex flex-wrap gap-1">
+    <span className="flex flex-wrap gap-1">
       {d.verlegtVon && (
-        <span
-          title={`Verlegt · ursprünglich ${fmtDatum(d.verlegtVon)}`}
-          className="rounded bg-amber-100 px-1 py-0.5 text-[9px] font-semibold leading-none text-amber-700"
-        >
-          ↻ verlegt
+        <span title={`Verlegt · ursprünglich ${fmtDatum(d.verlegtVon)}`}>
+          <Tag tone="warm" icon="moved">
+            verlegt
+          </Tag>
         </span>
       )}
       {d.inKlaerung && (
-        <span
-          title="Verlegung wird gerade verhandelt — Termin noch offen"
-          className="rounded bg-sky-100 px-1 py-0.5 text-[9px] font-semibold leading-none text-sky-700"
-        >
-          ⏳ in Klärung
+        <span title="Verlegung wird gerade verhandelt — Termin noch offen">
+          <Tag tone="frage" icon="clock">
+            in Klärung
+          </Tag>
         </span>
       )}
-    </div>
+    </span>
   );
 }
+
+function PlayerTags({ p, mitStatus = true }: { p: RosterPlayer; mitStatus?: boolean }) {
+  return (
+    <>
+      {p.ersatzHerkunft && <Tag tone="frage">Ersatz · {p.ersatzHerkunft}. M.</Tag>}
+      {p.favorit && <Tag tone="frage">Favorit</Tag>}
+      {p.gemeldetInNummer && <Tag>gem. {p.gemeldetInNummer}. M.</Tag>}
+      {mitStatus && p.kader_status === "pausiert" && <Tag tone="warm">pausiert</Tag>}
+      {mitStatus && p.kader_status === "inaktiv" && <Tag>inaktiv</Tag>}
+    </>
+  );
+}
+
+function cellTitle(status: string, cell?: Cell) {
+  const parts = [statusOf(status).label];
+  if (cell) {
+    if (cell.updated_at)
+      parts.push(
+        "Stand: " +
+          new Date(cell.updated_at).toLocaleString("de-DE", {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+      );
+    if (cell.quelle) parts.push("Quelle: " + cell.quelle);
+    if (cell.kommentar) parts.push("„" + cell.kommentar + "“");
+  }
+  return parts.join(" · ");
+}
+
+function Mark({ status, cell, size }: { status: string; cell?: Cell; size?: number }) {
+  return (
+    <StatusMark status={status} size={size} title={cellTitle(status, cell)}>
+      {cell?.quelle === "proxy" && (
+        <span className="cond absolute -right-2 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-club text-xs font-bold leading-none text-white">
+          P
+        </span>
+      )}
+    </StatusMark>
+  );
+}
+
+const LEGENDE = ["zugesagt", "unsicher", "angefragt", "abgesagt", "keine_antwort"];
 
 export default function MatrixTabelle({
   teams,
@@ -80,33 +121,37 @@ export default function MatrixTabelle({
   const router = useRouter();
   const [nurLuecken, setNurLuecken] = useState(false);
   const [vergangeneAus, setVergangeneAus] = useState(false);
+  // phone only: one match day at a time, or the whole grid
+  const [raster, setRaster] = useState(false);
+  const [aktivIdx, setAktivIdx] = useState(0);
 
-  // Schalterstellung pro Browser merken
+  // remember the switches per browser
   useEffect(() => {
     try {
       setVergangeneAus(localStorage.getItem("matrix_vergangene_aus") === "1");
+      setRaster(localStorage.getItem("matrix_raster") === "1");
     } catch {
-      /* localStorage evtl. nicht verfügbar */
+      /* localStorage may be unavailable */
     }
   }, []);
-  function toggleVergangene(v: boolean) {
-    setVergangeneAus(v);
+  function merke(key: string, v: boolean) {
     try {
-      localStorage.setItem("matrix_vergangene_aus", v ? "1" : "0");
+      localStorage.setItem(key, v ? "1" : "0");
     } catch {
-      /* ignorieren */
+      /* ignore */
     }
   }
 
   const heute = useMemo(() => berlinHeute(), []);
   const istVorbei = (d: Day) => d.datum < heute;
 
-  // Auto-Scroll (Desktop): beim Öffnen zum nächsten kommenden Spieltag
   const scrollBox = useRef<HTMLDivElement>(null);
   const ersterKommendRef = useRef<HTMLTableCellElement>(null);
+  const pager = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
 
-  // Realtime: bei jeder Änderung an Verfügbarkeiten neu laden.
-  // (Wird abgeschaltet, wenn ein Eltern-Container das selbst übernimmt.)
+  // Realtime: reload on every availability change.
+  // (Off when a parent container takes care of it.)
   useEffect(() => {
     if (!realtime) return;
     const supabase = createClient();
@@ -127,416 +172,413 @@ export default function MatrixTabelle({
   const roster = matrix?.roster ?? [];
   const days = matrix?.days ?? [];
   const cells = matrix?.cells ?? {};
+  const need = team?.spielstaerke ?? 0;
 
   const cellStatus = (p: RosterPlayer, d: Day): string =>
     p.kader_status !== "aktiv"
       ? p.kader_status
       : cells[`${d.id}:${p.spieler_id}`]?.status ?? "nicht_angefragt";
 
-  const dayStats = (d: Day) => {
-    const zu = roster.filter(
-      (p) => p.kader_status === "aktiv" && cellStatus(p, d) === "zugesagt"
-    ).length;
-    return { zu, need: team?.spielstaerke ?? 0 };
-  };
+  const zusagen = (d: Day) => (matrix ? zusagenVon(matrix, d) : 0);
 
   const sichtbareDays = useMemo(() => {
     let list = days;
-    if (nurLuecken) {
-      list = list.filter((d) => {
-        const s = dayStats(d);
-        return s.zu < s.need;
-      });
-    }
+    if (nurLuecken) list = list.filter((d) => zusagen(d) < need);
     if (vergangeneAus) list = list.filter((d) => !istVorbei(d));
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days, nurLuecken, vergangeneAus, roster, cells, team, heute]);
 
-  // Index des ersten kommenden Spieltags (für Trennlinie + Auto-Scroll)
+  // first upcoming match day (divider, auto-scroll, start page on a phone)
   const ersterKommendIdx = useMemo(
     () => sichtbareDays.findIndex((d) => !istVorbei(d)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [sichtbareDays, heute]
   );
 
+  // grid: scroll to the first upcoming column
   useEffect(() => {
     const box = scrollBox.current;
     const th = ersterKommendRef.current;
     if (!box || !th || ersterKommendIdx <= 0) return;
-    // erste Spalte etwas hinter der klebenden Spieler-Spalte positionieren
-    const ziel = Math.max(0, th.offsetLeft - 170);
-    box.scrollTo({ left: ziel, behavior: "smooth" });
-  }, [ersterKommendIdx, sichtbareDays]);
+    const sticky = box.querySelector("th")?.clientWidth ?? 170;
+    box.scrollTo({ left: Math.max(0, th.offsetLeft - sticky - 8), behavior: "smooth" });
+  }, [ersterKommendIdx, sichtbareDays, raster]);
+
+  // pager: start on the next match day whenever the set of days changes
+  const dayKey = sichtbareDays.map((d) => d.id).join(",");
+  useEffect(() => {
+    const i = Math.max(0, ersterKommendIdx);
+    setAktivIdx(i);
+    const el = pager.current;
+    if (el) el.scrollTo({ left: i * el.clientWidth });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dayKey, raster]);
+
+  // The pager is display:none at desktop width and has no width to scroll by
+  // then; seat it on the selected day again whenever it gains or changes one.
+  const aktivRef = useRef(aktivIdx);
+  aktivRef.current = aktivIdx;
+  useEffect(() => {
+    const el = pager.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => el.scrollTo({ left: aktivRef.current * el.clientWidth }));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [dayKey, raster]);
+
+  // keep the selected tile of the strip in view
+  useEffect(() => {
+    const tile = strip.current?.children[aktivIdx] as HTMLElement | undefined;
+    const box = strip.current;
+    if (!tile || !box) return;
+    box.scrollTo({
+      left: tile.offsetLeft - (box.clientWidth - tile.clientWidth) / 2,
+      behavior: "smooth",
+    });
+  }, [aktivIdx, dayKey]);
+
+  function onPagerScroll() {
+    const el = pager.current;
+    if (!el || !el.clientWidth) return;
+    const i = Math.round(el.scrollLeft / el.clientWidth);
+    if (i !== aktivIdx) setAktivIdx(i);
+  }
+  function zeigeTag(i: number) {
+    const el = pager.current;
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  }
 
   function switchTeam(id: string) {
     router.push(`${basePath}?team=${id}`);
   }
 
+  // Match days stay visible without a squad: the schedule can exist first.
+  const ohneKader = roster.length === 0;
+
   return (
     <div>
       {zeigeAuswahl && teams.length > 1 && (
-        <div className="mb-3 flex flex-wrap gap-2">
+        <div className="snap-row -mx-4 mb-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
           {teams.map((t) => (
             <button
               key={t.id}
               onClick={() => switchTeam(t.id)}
-              className={`rounded-full border px-3 py-1.5 text-sm font-medium transition ${
-                t.id === selectedTeamId
-                  ? "border-primary bg-primary text-white"
-                  : "border-slate-300 bg-white text-slate-600 hover:border-slate-400"
-              }`}
+              aria-pressed={t.id === selectedTeamId}
+              className="pill"
+              title={t.liga ?? undefined}
             >
               {t.name}
-              <span
-                className={`ml-1.5 text-[11px] ${
-                  t.id === selectedTeamId ? "text-blue-200" : "text-slate-400"
-                }`}
-              >
-                {t.liga}
-              </span>
             </button>
           ))}
         </div>
       )}
 
-      <section className="hidden rounded-xl border border-slate-200 bg-white shadow-sm md:block">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-100 px-4 py-3">
-          <h2 className="mr-auto text-[15px] font-bold tracking-tight">
-            {team?.name} · Saison-Matrix
-          </h2>
-          <label className="flex items-center gap-2 text-[12px] font-medium text-slate-600">
-            <input
-              type="checkbox"
-              checked={nurLuecken}
-              onChange={(e) => setNurLuecken(e.target.checked)}
-              className="h-4 w-4"
-            />
-            Nur Lücken zeigen
-          </label>
-          <label className="flex items-center gap-2 text-[12px] font-medium text-slate-600">
-            <input
-              type="checkbox"
-              checked={vergangeneAus}
-              onChange={(e) => toggleVergangene(e.target.checked)}
-              className="h-4 w-4"
-            />
-            Vergangene ausblenden
-          </label>
-        </div>
+      {!(zeigeAuswahl && teams.length > 1) && (
+        <h2 className="h-section mb-3">{zeigeAuswahl ? team?.name : "Saison-Matrix"}</h2>
+      )}
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-slate-100 px-4 py-2 text-[11px] text-slate-500">
-          {["zugesagt", "angefragt", "abgesagt", "keine_antwort"].map((k) => (
-            <span key={k} className="flex items-center gap-1">
-              <Chip status={k} /> {STATUS_UI[k].label}
-            </span>
-          ))}
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={nurLuecken}
+            onChange={(e) => setNurLuecken(e.target.checked)}
+          />
+          Nur Lücken
+        </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={vergangeneAus}
+            onChange={(e) => {
+              setVergangeneAus(e.target.checked);
+              merke("matrix_vergangene_aus", e.target.checked);
+            }}
+          />
+          Vergangene ausblenden
+        </label>
+        <div className="seg ml-auto md:hidden" role="group" aria-label="Darstellung">
+          <button
+            type="button"
+            aria-pressed={!raster}
+            onClick={() => {
+              setRaster(false);
+              merke("matrix_raster", false);
+            }}
+          >
+            <Icon name="list" size={16} />
+            Spieltag
+          </button>
+          <button
+            type="button"
+            aria-pressed={raster}
+            onClick={() => {
+              setRaster(true);
+              merke("matrix_raster", true);
+            }}
+          >
+            <Icon name="grid" size={16} />
+            Raster
+          </button>
         </div>
+      </div>
 
-        {days.length === 0 || roster.length === 0 ? (
-          <div className="px-4 py-10 text-center text-sm text-slate-500">
-            {roster.length === 0
-              ? "Für diese Mannschaft ist noch keine Meldung erfasst."
-              : "Noch kein Spielplan für diese Mannschaft erfasst."}
+      {ohneKader && (
+        <div className="sheet sheet-pad mb-3 text-ink-2">
+          Für diese Mannschaft ist noch keine Meldung erfasst.
+        </div>
+      )}
+      {days.length === 0 ? (
+        ohneKader ? null : (
+          <div className="sheet sheet-pad text-ink-2">
+            Noch kein Spielplan für diese Mannschaft erfasst.
           </div>
+        )
+      ) : sichtbareDays.length === 0 ? (
+        // "no gaps" only when the gap filter emptied the list, not the past filter
+        vergangeneAus && days.every(istVorbei) ? (
+          <div className="sheet sheet-pad text-ink-2">Keine kommenden Spieltage.</div>
         ) : (
-          <div ref={scrollBox} className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr>
-                  <th className="sticky left-0 z-10 bg-white px-4 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                    Spieler
-                  </th>
-                  {sichtbareDays.map((d, i) => {
-                    const st = dayStats(d);
-                    const ok = st.zu >= st.need;
-                    const vorbei = istVorbei(d);
-                    const divider = i === ersterKommendIdx && ersterKommendIdx > 0;
-                    // Spieltag-Detail ist für alle ansehbar; Bearbeiten regelt
-                    // die Detailseite (nur Admin/MF der Mannschaft).
-                    const kannDetail = true;
-                    const inhalt = (
-                      <>
-                        <div className="text-[11px] font-bold text-slate-700">
-                          {fmtDatum(d.datum)}
-                          {d.uhrzeit ? ` · ${d.uhrzeit.slice(0, 5)}` : ""}
-                        </div>
-                        <VerlegtMarker d={d} />
-                        <div className="max-w-[92px] truncate text-[10px] text-slate-500">
-                          {d.heim ? "H" : "A"} · {d.gegner}
-                        </div>
-                        <div
-                          className={`mt-1 text-[11px] font-bold ${
-                            ok ? "text-emerald-600" : "text-amber-600"
-                          }`}
-                        >
-                          {st.zu}/{st.need} {ok ? "✓" : "⚠"}
-                        </div>
-                      </>
-                    );
-                    const boxCls = `block w-full rounded-lg border px-2 py-1.5 text-left ${
-                      ok ? "border-slate-200 bg-slate-50" : "border-amber-300 bg-amber-50"
-                    }`;
-                    return (
-                      <th
-                        key={d.id}
-                        ref={divider ? ersterKommendRef : undefined}
-                        className={`px-1.5 py-2 align-bottom ${
-                          vorbei ? "opacity-50" : ""
-                        } ${divider ? "border-l-2 border-primary" : ""}`}
+          <div className="sheet sheet-pad flex items-center gap-3 text-ink-2">
+            <Icon name="check" className="text-ja" />
+            Keine offenen Lücken.
+          </div>
+        )
+      ) : (
+        <>
+          {/* ---------- phone: one match day at a time ---------- */}
+          <div className={raster ? "hidden" : "md:hidden"}>
+            <div
+              ref={strip}
+              className="snap-row relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-3"
+              role="group"
+              aria-label="Spieltag wählen"
+            >
+              {sichtbareDays.map((d, i) => {
+                const zu = zusagen(d);
+                const sel = i === aktivIdx;
+                return (
+                  <button
+                    key={d.id}
+                    aria-pressed={sel}
+                    onClick={() => zeigeTag(i)}
+                    className={`flex w-[4.75rem] flex-none snap-center flex-col items-center gap-1 rounded-xl border px-1 pb-2 pt-1.5 transition-colors ${
+                      sel
+                        ? "on-board border-club bg-club text-white"
+                        : istVorbei(d)
+                        ? "border-line bg-ground text-ink-2"
+                        : "border-line bg-surface text-ink"
+                    }`}
+                  >
+                    <span className="cond text-xs font-semibold">{fmtDatum(d.datum)}</span>
+                    <Score have={zu} need={need} className="text-lg" />
+                    <span
+                      className={`cond flex items-center gap-0.5 text-xs ${
+                        sel ? "text-club-onshell" : "text-ink-2"
+                      }`}
+                    >
+                      <Icon name={d.heim ? "home" : "away"} size={12} />
+                      {d.heim ? "Heim" : "Ausw."}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              ref={pager}
+              onScroll={onPagerScroll}
+              className="snap-row -mx-4 flex overflow-x-auto"
+            >
+              {sichtbareDays.map((d, i) => {
+                const zu = zusagen(d);
+                const fehlt = Math.max(0, need - zu);
+                return (
+                  <section
+                    key={d.id}
+                    aria-label={`${fmtLang(d.datum)}, ${d.gegner}`}
+                    aria-hidden={i !== aktivIdx}
+                    className="w-full flex-none snap-center px-4"
+                  >
+                    <div className="sheet overflow-hidden">
+                      <a
+                        href={`/spieltag/${d.id}`}
+                        tabIndex={i === aktivIdx ? 0 : -1}
+                        className="on-shell on-board flex items-center gap-3 bg-board px-4 py-3 text-white"
                       >
-                        {kannDetail ? (
-                          <a href={`/spieltag/${d.id}`} className={`${boxCls} transition hover:shadow`}>
-                            {inhalt}
-                          </a>
-                        ) : (
-                          <div className={boxCls}>{inhalt}</div>
-                        )}
-                      </th>
-                    );
-                  })}
-                </tr>
-              </thead>
-              <tbody>
-                {roster.map((p) => (
-                  <tr key={p.spieler_id} className="border-t border-slate-100">
-                    <td className="sticky left-0 z-10 whitespace-nowrap bg-white px-4 py-1.5">
-                      <span className="mr-2 inline-block w-5 text-right text-[11px] font-bold text-slate-300">
-                        {p.ersatzHerkunft || p.favorit || p.gemeldetInNummer
-                          ? ""
-                          : p.position}
-                      </span>
-                      <span
-                        className={
-                          p.kader_status !== "aktiv"
-                            ? "text-slate-400 line-through"
-                            : "font-medium"
-                        }
-                      >
-                        {p.name}
-                      </span>
-                      {p.ersatzHerkunft && (
-                        <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
-                          Ersatz · {p.ersatzHerkunft}. M.
+                        <span className="mr-auto min-w-0">
+                          <span className="block whitespace-nowrap font-bold leading-tight">
+                            {fmtLang(d.datum)}
+                          </span>
+                          <span className="block text-sm text-board-dim">
+                            {d.uhrzeit ? `${d.uhrzeit.slice(0, 5)} Uhr · ` : ""}
+                            {d.heim ? "Heim" : "Auswärts"} gegen {d.gegner}
+                          </span>
+                          <VerlegtMarker d={d} />
                         </span>
-                      )}
-                      {p.favorit && (
-                        <span className="ml-2 rounded bg-violet-50 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700">
-                          Favorit
+                        <span className="flex flex-col items-end gap-1">
+                          <Score have={zu} need={need} className="text-2xl" />
+                          <span className="cond text-xs font-semibold text-board-dim">
+                            {zu}/{need} · {fehlt ? (fehlt === 1 ? "1 fehlt" : `${fehlt} fehlen`) : "vollständig"}
+                          </span>
                         </span>
-                      )}
-                      {p.gemeldetInNummer && (
-                        <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
-                          gem. {p.gemeldetInNummer}. M.
-                        </span>
-                      )}
-                      {p.kader_status === "pausiert" && (
-                        <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
-                          pausiert
-                        </span>
-                      )}
-                      {p.kader_status === "inaktiv" && (
-                        <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-500">
-                          inaktiv
-                        </span>
-                      )}
-                    </td>
+                        <Icon name="chevron-right" className="text-board-dim" />
+                      </a>
+                      <ul className="rows">
+                        {roster.map((p) => {
+                          const c = cells[`${d.id}:${p.spieler_id}`];
+                          if (p.ersatzHerkunft && !c) return null;
+                          const st = cellStatus(p, d);
+                          return (
+                            <li key={p.spieler_id} className="flex min-h-12 items-center gap-3 px-4 py-2">
+                              <span className="w-4 flex-none text-right text-sm font-bold text-ink-3">
+                                {p.ersatzHerkunft || p.favorit || p.gemeldetInNummer ? "" : p.position}
+                              </span>
+                              <span className="mr-auto min-w-0">
+                                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                  <span
+                                    className={
+                                      p.kader_status !== "aktiv"
+                                        ? "text-ink-3 line-through"
+                                        : st === "zugesagt"
+                                        ? "font-bold"
+                                        : "font-medium"
+                                    }
+                                  >
+                                    {p.name}
+                                  </span>
+                                  <PlayerTags p={p} mitStatus={false} />
+                                </span>
+                                {c?.kommentar && (
+                                  <span className="block text-sm text-ink-2">„{c.kommentar}“</span>
+                                )}
+                              </span>
+                              <span className="cond text-sm text-ink-2">{statusOf(st).label}</span>
+                              <Mark status={st} cell={c} />
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </section>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-center text-sm text-ink-2" aria-live="polite">
+              Spieltag {aktivIdx + 1} von {sichtbareDays.length} · wischen zum Blättern
+            </p>
+          </div>
+
+          {/* ---------- grid: desktop always, phone on request ---------- */}
+          <section className={`sheet overflow-hidden ${raster ? "" : "hidden md:block"}`}>
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line px-4 py-2 text-sm text-ink-2">
+              {LEGENDE.map((k) => (
+                <li key={k} className="flex items-center gap-1.5">
+                  <StatusMark status={k} size={18} /> {statusOf(k).label}
+                </li>
+              ))}
+            </ul>
+            <div ref={scrollBox} className="scroll-thin overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <thead>
+                  <tr>
+                    <th className="sticky left-0 z-10 border-b border-r border-line bg-surface px-3 py-2 text-left align-bottom text-xs font-semibold text-ink-2 md:px-4">
+                      Spieler
+                    </th>
                     {sichtbareDays.map((d, i) => {
-                      const c = cells[`${d.id}:${p.spieler_id}`];
-                      const vorbei = istVorbei(d);
-                      const divider =
-                        i === ersterKommendIdx && ersterKommendIdx > 0;
-                      const tdCls = `px-1.5 py-1.5 text-center ${
-                        vorbei ? "opacity-50" : ""
-                      } ${divider ? "border-l-2 border-primary" : ""}`;
-                      if (p.ersatzHerkunft && !c) {
-                        return (
-                          <td key={d.id} className={`${tdCls} text-slate-200`}>
-                            ·
-                          </td>
-                        );
-                      }
+                      const zu = zusagen(d);
+                      const divider = i === ersterKommendIdx && ersterKommendIdx > 0;
                       return (
-                        <td key={d.id} className={tdCls}>
-                          <Chip status={cellStatus(p, d)} cell={c} datum={d.datum} />
-                        </td>
+                        <th
+                          key={d.id}
+                          ref={divider ? ersterKommendRef : undefined}
+                          className={`border-b border-line p-0 align-bottom font-normal ${
+                            istVorbei(d) ? "bg-ground" : ""
+                          } ${divider ? "border-l-2 border-l-club" : "border-l"}`}
+                        >
+                          <a
+                            href={`/spieltag/${d.id}`}
+                            className="flex min-w-[5.25rem] flex-col items-center gap-1 px-1.5 py-2 transition-colors hover:bg-club-soft"
+                          >
+                            <span
+                              className={`cond whitespace-nowrap text-xs ${
+                                istVorbei(d) ? "font-semibold text-ink-2" : "font-bold text-ink"
+                              }`}
+                            >
+                              {fmtDatum(d.datum)}
+                              {d.uhrzeit && (
+                                <span className="block text-center font-normal text-ink-2">
+                                  {d.uhrzeit.slice(0, 5)}
+                                </span>
+                              )}
+                            </span>
+                            <Score have={zu} need={need} className="text-lg" />
+                            <span className="cond flex max-w-[5rem] items-center gap-0.5 text-xs text-ink-2">
+                              <Icon
+                                name={d.heim ? "home" : "away"}
+                                size={12}
+                                label={d.heim ? "Heim" : "Auswärts"}
+                              />
+                              <span className="truncate">{d.gegner}</span>
+                            </span>
+                            <VerlegtMarker d={d} />
+                          </a>
+                        </th>
                       );
                     })}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        <div className="border-t border-slate-100 px-4 py-2.5 text-[12px] text-slate-500">
-          Änderungen erscheinen dank Live-Aktualisierung sofort. Zahl im
-          Spaltenkopf: Zusagen / benötigte Spieler.
-        </div>
-      </section>
-
-      {/* Mobil: eine Karte pro Spieltag statt der breiten Tabelle */}
-      <div className="md:hidden">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-[14px] font-bold text-slate-800">
-            {team?.name} · Spieltage
-          </h2>
-          <div className="flex items-center gap-3">
-            <label className="flex items-center gap-1.5 text-[12px] text-slate-600">
-              <input
-                type="checkbox"
-                checked={nurLuecken}
-                onChange={(e) => setNurLuecken(e.target.checked)}
-                className="h-4 w-4"
-              />
-              Nur Lücken
-            </label>
-            <label className="flex items-center gap-1.5 text-[12px] text-slate-600">
-              <input
-                type="checkbox"
-                checked={vergangeneAus}
-                onChange={(e) => toggleVergangene(e.target.checked)}
-                className="h-4 w-4"
-              />
-              Vergangene aus
-            </label>
-          </div>
-        </div>
-
-        {sichtbareDays.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
-            {days.length === 0
-              ? "Noch kein Spielplan erfasst."
-              : "Keine offenen Lücken. 👍"}
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {sichtbareDays.map((d, i) => {
-              const zu: string[] = [];
-              const ab: string[] = [];
-              const offen: string[] = [];
-              for (const p of roster) {
-                if (p.kader_status !== "aktiv") continue;
-                const s = cellStatus(p, d);
-                if (s === "zugesagt") zu.push(p.name);
-                else if (s === "abgesagt" || s === "extern_verplant") ab.push(p.name);
-                else if (!p.favorit && !p.ersatzHerkunft) offen.push(p.name);
-              }
-              const need = team?.spielstaerke ?? 0;
-              const ok = zu.length >= need;
-              const vorbei = istVorbei(d);
-              const divider = i === ersterKommendIdx && ersterKommendIdx > 0;
-              return (
-                <div key={d.id}>
-                  {divider && (
-                    <div className="mb-2.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-primary">
-                      <span className="h-px flex-1 bg-primary/30" />
-                      ab hier kommende Spiele
-                      <span className="h-px flex-1 bg-primary/30" />
-                    </div>
-                  )}
-                <a
-                  href={`/spieltag/${d.id}`}
-                  className={`block rounded-xl border border-slate-200 bg-white p-3 hover:border-primary ${
-                    vorbei ? "opacity-60" : ""
-                  }`}
-                >
-                  <div className="flex items-start gap-2">
-                    <div className="mr-auto">
-                      <div className="text-[15px] font-medium text-slate-900">
-                        {fmtDatum(d.datum)}
-                        {d.uhrzeit ? ` · ${d.uhrzeit.slice(0, 5)}` : ""}
-                      </div>
-                      <div className="text-[13px] text-slate-500">
-                        {d.heim ? "Heim" : "Auswärts"} gegen {d.gegner}
-                      </div>
-                      <VerlegtMarker d={d} />
-                    </div>
-                    <span
-                      className={`whitespace-nowrap rounded-lg px-2 py-0.5 text-[13px] font-bold ${
-                        ok
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-amber-100 text-amber-700"
-                      }`}
-                    >
-                      {zu.length}/{need} {ok ? "✓" : "⚠"}
-                    </span>
-                  </div>
-                  <div className="mt-2.5 space-y-1.5 border-t border-slate-100 pt-2.5 text-[13px]">
-                    <NameZeile farbe="bg-emerald-500" label="Zugesagt" namen={zu} />
-                    <NameZeile farbe="bg-amber-500" label="Offen" namen={offen} />
-                    <NameZeile farbe="bg-rose-500" label="Abgesagt" namen={ab} />
-                  </div>
-                </a>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function NameZeile({
-  farbe,
-  label,
-  namen,
-}: {
-  farbe: string;
-  label: string;
-  namen: string[];
-}) {
-  return (
-    <div className="flex items-start gap-2">
-      <span className={`mt-1.5 h-2 w-2 flex-none rounded-full ${farbe}`} />
-      <span className="w-16 flex-none text-slate-500">
-        {label} {namen.length > 0 && <span className="text-slate-400">({namen.length})</span>}
-      </span>
-      <span className="text-slate-700">
-        {namen.length ? namen.join(", ") : "—"}
-      </span>
-    </div>
-  );
-}
-
-function Chip({
-  status,
-  cell,
-}: {
-  status: string;
-  cell?: { kommentar: string | null; quelle: string; updated_at: string } | undefined;
-  datum?: string;
-}) {
-  const u = STATUS_UI[status] ?? STATUS_UI["nicht_angefragt"];
-  const proxy = cell?.quelle === "proxy";
-  const titleParts = [u.label];
-  if (cell) {
-    if (cell.updated_at) {
-      titleParts.push(
-        "Stand: " +
-          new Date(cell.updated_at).toLocaleString("de-DE", {
-            day: "2-digit",
-            month: "2-digit",
-            hour: "2-digit",
-            minute: "2-digit",
-          })
-      );
-    }
-    if (cell.quelle) titleParts.push("Quelle: " + cell.quelle);
-    if (cell.kommentar) titleParts.push("„" + cell.kommentar + "“");
-  }
-  return (
-    <span
-      title={titleParts.join(" · ")}
-      className={`relative inline-flex h-7 w-7 items-center justify-center rounded-md border text-sm font-bold ${u.cls}`}
-    >
-      {u.chip}
-      {proxy && (
-        <span className="absolute -right-1 -top-1 flex h-3 w-3 items-center justify-center rounded-full bg-blue-500 text-[8px] text-white">
-          P
-        </span>
+                </thead>
+                <tbody>
+                  {roster.map((p) => (
+                    <tr key={p.spieler_id} className="group">
+                      <td className="sticky left-0 z-10 max-w-[9.5rem] border-b border-r border-line bg-surface px-3 py-1.5 group-hover:bg-ground md:max-w-none md:whitespace-nowrap md:px-4">
+                        <span className="flex items-center gap-2">
+                          <span className="w-4 flex-none text-right text-xs font-bold text-ink-3">
+                            {p.ersatzHerkunft || p.favorit || p.gemeldetInNummer ? "" : p.position}
+                          </span>
+                          <span
+                            className={`truncate ${
+                              p.kader_status !== "aktiv" ? "text-ink-3 line-through" : "font-semibold"
+                            }`}
+                          >
+                            {p.name}
+                          </span>
+                          <span className="hidden gap-1 md:flex">
+                            <PlayerTags p={p} />
+                          </span>
+                        </span>
+                      </td>
+                      {sichtbareDays.map((d, i) => {
+                        const c = cells[`${d.id}:${p.spieler_id}`];
+                        const divider = i === ersterKommendIdx && ersterKommendIdx > 0;
+                        return (
+                          <td
+                            key={d.id}
+                            className={`border-b border-line px-1.5 py-1.5 text-center group-hover:bg-ground ${
+                              istVorbei(d) ? "bg-ground" : ""
+                            } ${divider ? "border-l-2 border-l-club" : "border-l"}`}
+                          >
+                            {p.ersatzHerkunft && !c ? (
+                              <span className="text-line-strong">·</span>
+                            ) : (
+                              <Mark status={cellStatus(p, d)} cell={c} />
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="px-4 py-2.5 text-sm text-ink-2">
+              Änderungen erscheinen sofort. Die Anzeige im Spaltenkopf: Zusagen gegen benötigte
+              Spieler.
+            </p>
+          </section>
+        </>
       )}
-    </span>
+    </div>
   );
 }

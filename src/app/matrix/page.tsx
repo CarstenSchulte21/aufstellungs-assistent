@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import { loadTeams, loadMatrix } from "@/lib/matrix";
 import MatrixShell from "@/components/MatrixShell";
+import { navFrom } from "@/components/nav";
 
 export const dynamic = "force-dynamic";
 
@@ -40,13 +41,9 @@ export default async function MatrixPage({
       teams={teams}
       matrix={matrix}
       selectedTeamId={selectedTeamId}
+      nav={navFrom(session)}
+      title="Saison-Matrix"
       userEmail={user?.email ?? ""}
-      isAdmin={session.isAdmin}
-      isMf={session.isMf}
-      realIsAdmin={session.realIsAdmin}
-      realIsMf={session.realIsMf}
-      hatManagement={session.hatManagement}
-      modus={session.modus}
       basePath="/matrix"
     />
   );

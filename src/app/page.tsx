@@ -6,7 +6,9 @@ import { loadSpielerAufgaben } from "@/lib/spielerinbox";
 import { loadSpielerInfos } from "@/lib/spielerinfos";
 import { loadTeams, loadMatrix } from "@/lib/matrix";
 import { ladeStammTeamId } from "@/lib/kader";
-import AppHeader from "@/components/AppHeader";
+import AppShell from "@/components/AppShell";
+import { navFrom } from "@/components/nav";
+import { standVon } from "@/components/stand";
 import TeamMatrixBereich from "./TeamMatrixBereich";
 import NeuigkeitenKarte from "./NeuigkeitenKarte";
 import { ungelesene, rollenVon } from "@/lib/neuigkeiten";
@@ -101,34 +103,18 @@ export default async function Uebersicht({
     alle.find((t) => t.id === searchParams.team)?.id ?? ownTeamId ?? "";
   const matrix = selectedTeamId ? await loadMatrix(supabase, selectedTeamId) : null;
 
+  // The open question comes first, the season matrix after it.
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader
-        userEmail={user?.email ?? ""}
-        isAdmin={session.isAdmin}
-        isMf={session.isMf}
-        realIsAdmin={session.realIsAdmin}
-        realIsMf={session.realIsMf}
-        hatManagement={session.hatManagement}
-        modus={session.modus}
-        spielerCount={spielerCount}
-      />
-      <main className="mx-auto max-w-6xl space-y-6 px-4 py-5">
-        <NeuigkeitenKarte items={neueItems} />
-        {selectedTeamId ? (
-          <TeamMatrixBereich
-            teams={alle}
-            initialMatrix={matrix}
-            initialTeamId={selectedTeamId}
-            ownTeamId={ownTeamId}
-          />
-        ) : (
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-500">
-            Noch keine Mannschaften angelegt.
-          </div>
-        )}
+    <AppShell
+      nav={navFrom(session)}
+      title="Übersicht"
+      userEmail={user?.email ?? ""}
+      spielerCount={spielerCount}
+      width="xl"
+    >
+      <div className="space-y-8 md:space-y-10">
         {management ? (
-          <InboxAufgaben items={inboxItems} />
+          <InboxAufgaben items={inboxItems} stand={standVon(matrix)} />
         ) : (
           session.spielerId && (
             <>
@@ -137,8 +123,19 @@ export default async function Uebersicht({
             </>
           )
         )}
-      </main>
-    </div>
+        {selectedTeamId ? (
+          <TeamMatrixBereich
+            teams={alle}
+            initialMatrix={matrix}
+            initialTeamId={selectedTeamId}
+            ownTeamId={ownTeamId}
+          />
+        ) : (
+          <div className="sheet sheet-pad text-ink-2">Noch keine Mannschaften angelegt.</div>
+        )}
+        <NeuigkeitenKarte items={neueItems} />
+      </div>
+    </AppShell>
   );
 }
 

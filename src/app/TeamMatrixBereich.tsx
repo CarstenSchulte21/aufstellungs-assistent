@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import MatrixTabelle from "@/components/MatrixTabelle";
 import TeamSlider from "./TeamSlider";
+import Icon from "@/components/Icon";
 import type { MatrixData, TeamRow } from "@/lib/matrix";
 
 // Blättert clientseitig durch die Mannschaften: bereits geladene Matrizen
@@ -103,18 +104,16 @@ export default function TeamMatrixBereich({
         rechts={
           <a
             href={`/api/kalender?team=${teamId}`}
-            className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-slate-600 transition hover:border-slate-400"
+            className="btn btn-secondary btn-icon md:ml-auto md:w-auto md:px-4"
             title="Alle Spieltage dieser Mannschaft als Kalenderdatei (.ics) herunterladen"
             aria-label="Kalenderdatei (.ics) herunterladen"
           >
-            <span className="text-lg leading-none">📅</span>
-            <span className="hidden text-[12px] font-medium sm:inline">
-              Kalender
-            </span>
+            <Icon name="calendar" />
+            <span className="hidden md:inline">Kalender</span>
           </a>
         }
       />
-      <div className={laedt ? "opacity-60 transition-opacity" : ""}>
+      <div className={`transition-opacity ${laedt ? "opacity-60" : ""}`} aria-busy={laedt}>
         <MatrixTabelle
           teams={teams}
           matrix={matrix}

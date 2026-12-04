@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Tag } from "@/components/Status";
 
 export type KoppelSpieler = {
   id: string;
@@ -45,55 +46,62 @@ export default function KoppelnClient({
     setBusy(null);
     setMeldung((m) => ({
       ...m,
-      [id]: res.ok ? "Abfrage gesendet ✓" : json.error || "Fehler",
+      [id]: res.ok ? "Abfrage gesendet." : json.error || "Fehler",
     }));
   }
 
+  if (spieler.length === 0)
+    return <p className="sheet sheet-pad text-ink-2">Kein Spieler im Kader.</p>;
+
   return (
-    <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+    <ul className="sheet rows overflow-hidden">
       {spieler.map((s) => (
-        <div key={s.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-          <div className="mr-auto min-w-[160px]">
-            <div className="font-medium text-slate-900">
+        <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+          <div className="mr-auto min-w-[10rem]">
+            <div className="flex flex-wrap items-center gap-2 font-semibold">
               {s.name}
               {s.gekoppelt && (
-                <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                <Tag tone="ja" icon="check">
                   verbunden
-                </span>
+                </Tag>
               )}
             </div>
-            <div className="text-[12px] text-slate-500">{s.teamName}</div>
+            <div className="text-sm text-ink-2">{s.teamName}</div>
             {links[s.id] && (
               <a
                 href={links[s.id]}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-1 block break-all text-[12px] font-medium text-primary hover:underline"
+                className="link mt-1 block break-all text-sm"
               >
                 {links[s.id]}
               </a>
             )}
             {meldung[s.id] && (
-              <div className="mt-1 text-[12px] text-slate-600">{meldung[s.id]}</div>
+              <div className="mt-1 text-sm text-ink-2" role="status">
+                {meldung[s.id]}
+              </div>
             )}
           </div>
-          <button
-            onClick={() => linkErzeugen(s.id)}
-            disabled={busy === s.id + ":link"}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:border-slate-400 disabled:opacity-50"
-          >
-            {busy === s.id + ":link" ? "…" : "Link erzeugen"}
-          </button>
-          <button
-            onClick={() => testabfrage(s.id)}
-            disabled={!s.gekoppelt || busy === s.id + ":abfrage"}
-            title={s.gekoppelt ? "" : "Erst verbinden"}
-            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-primary-dark disabled:opacity-40"
-          >
-            {busy === s.id + ":abfrage" ? "…" : "Testabfrage"}
-          </button>
-        </div>
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
+            <button
+              onClick={() => linkErzeugen(s.id)}
+              disabled={busy === s.id + ":link"}
+              className="btn btn-secondary btn-sm"
+            >
+              {busy === s.id + ":link" ? "…" : "Link erzeugen"}
+            </button>
+            <button
+              onClick={() => testabfrage(s.id)}
+              disabled={!s.gekoppelt || busy === s.id + ":abfrage"}
+              title={s.gekoppelt ? "" : "Erst verbinden"}
+              className="btn btn-primary btn-sm"
+            >
+              {busy === s.id + ":abfrage" ? "…" : "Testabfrage"}
+            </button>
+          </div>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
