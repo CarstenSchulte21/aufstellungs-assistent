@@ -1,9 +1,10 @@
 import { ImageResponse } from "next/og";
 
-// Table-tennis paddle on the primary colour, drawn in code so no image assets are needed.
-// Full-bleed background with the motif inside the centre 60%, so it also works as a maskable icon.
+// Home-screen icon: the brand paddle from the redesign's Icon set (`paddle` in
+// src/components/Icon.tsx on feat/ui-redesign), white on the club blue.
+// Mark sits in the centre 60%, so the full-bleed icon also works as maskable.
 export function appIcon(size: number) {
-  const u = size / 100;
+  const mark = Math.round(size * 0.6);
   return new ImageResponse(
     (
       <div
@@ -16,45 +17,19 @@ export function appIcon(size: number) {
           background: "#123c73",
         }}
       >
-        <div style={{ position: "relative", width: 60 * u, height: 60 * u, display: "flex" }}>
-          {/* handle */}
-          <div
-            style={{
-              position: "absolute",
-              left: 33 * u,
-              top: 30 * u,
-              width: 9 * u,
-              height: 30 * u,
-              borderRadius: 3 * u,
-              background: "#c8955a",
-              transform: "rotate(-45deg)",
-            }}
-          />
-          {/* blade */}
-          <div
-            style={{
-              position: "absolute",
-              left: 4 * u,
-              top: 4 * u,
-              width: 38 * u,
-              height: 38 * u,
-              borderRadius: "50%",
-              background: "#e23b3b",
-            }}
-          />
-          {/* ball */}
-          <div
-            style={{
-              position: "absolute",
-              left: 44 * u,
-              top: 2 * u,
-              width: 13 * u,
-              height: 13 * u,
-              borderRadius: "50%",
-              background: "#ffffff",
-            }}
-          />
-        </div>
+        <svg
+          width={mark}
+          height={mark}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#ffffff"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="13.5" cy="9" r="7" fill="#ffffff" stroke="none" />
+          <path d="M8.6 13.9l-3.4 3.4" strokeWidth={4.4} />
+          <circle cx="19" cy="19.5" r="2.1" fill="#ffffff" stroke="none" />
+        </svg>
       </div>
     ),
     { width: size, height: size }
