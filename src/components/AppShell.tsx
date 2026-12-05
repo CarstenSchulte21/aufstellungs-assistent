@@ -22,6 +22,12 @@ const MODUS_LABEL = {
   spieler: "Spieler",
 } as const;
 
+// The active tab stays a plain link: client navigation to the same page keeps
+// its client state (e.g. the chosen team), a full load starts it fresh.
+function TabLink({ aktiv, ...props }: { aktiv: boolean } & React.ComponentProps<typeof Link>) {
+  return aktiv ? <a {...props} href={String(props.href)} /> : <Link {...props} />;
+}
+
 // Which tab a path belongs to; everything else lives under "Mehr".
 function tabFor(path: string, tabs: Entry[]): string | null {
   const p = path.startsWith("/spieltag/") ? "/spieltage" : path;
@@ -206,7 +212,8 @@ export default function AppShell({
           </a>
           <nav aria-label="Hauptnavigation" className="hidden flex-1 items-center gap-1 md:flex">
             {tabs.map((t) => (
-              <Link
+              <TabLink
+                aktiv={aktiv === t.href}
                 key={t.href}
                 href={t.href}
                 aria-current={aktiv === t.href ? "page" : undefined}
@@ -214,7 +221,7 @@ export default function AppShell({
               >
                 {t.href === "/meine-spieltage" ? "Spieltagsplanung" : t.label}
                 {!!t.badge && <Badge n={t.badge} />}
-              </Link>
+              </TabLink>
             ))}
           </nav>
           {nav.hatManagement && (
@@ -273,7 +280,8 @@ export default function AppShell({
       >
         <div className="mx-auto flex max-w-lg">
           {tabs.map((t) => (
-            <Link
+            <TabLink
+              aktiv={aktiv === t.href}
               key={t.href}
               href={t.href}
               aria-current={aktiv === t.href ? "page" : undefined}
@@ -288,7 +296,7 @@ export default function AppShell({
                 )}
               </span>
               <span className="cond">{t.label}</span>
-            </Link>
+            </TabLink>
           ))}
           <button
             type="button"
@@ -375,6 +383,7 @@ export default function AppShell({
               <li key={e.href}>
                 <Link
                   href={e.href}
+                  onClick={() => menu.current?.close()}
                   aria-current={pathname === e.href ? "page" : undefined}
                   className="flex min-h-12 items-center gap-3 rounded-lg px-3 font-medium hover:bg-ground aria-[current=page]:bg-club-soft aria-[current=page]:text-club"
                 >
