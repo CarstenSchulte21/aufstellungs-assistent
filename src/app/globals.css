@@ -66,7 +66,6 @@
   input[type="time"] {
     -webkit-appearance: none;
     appearance: none;
-    min-width: 0;
   }
 
   input::-webkit-date-and-time-value {
@@ -281,6 +280,13 @@
   .label > select,
   .label > textarea {
     @apply mt-1 block w-full font-normal;
+  }
+
+  /* full-width fields may shrink to their column; bare ones in flex rows keep
+     their natural width so the year and minutes stay readable */
+  .label > input[type="date"],
+  .label > input[type="time"] {
+    min-width: 0;
   }
 
   .hint {
