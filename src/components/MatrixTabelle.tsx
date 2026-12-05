@@ -272,7 +272,7 @@ export default function MatrixTabelle({
 
   // The filters act on the grid only, so they show where the grid shows:
   // always on desktop, on a phone in the "Raster" view.
-  const nurImRaster = raster ? "" : "hidden md:inline-flex";
+  const nurImRaster = raster ? "flex" : "hidden md:flex";
 
   // Match days stay visible without a squad: the schedule can exist first.
   const ohneKader = roster.length === 0;
@@ -295,12 +295,11 @@ export default function MatrixTabelle({
         </div>
       )}
 
-      {!(zeigeAuswahl && teams.length > 1) && (
-        <h2 className="h-section mb-3">{zeigeAuswahl ? team?.name : "Saison-Matrix"}</h2>
-      )}
-
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="seg flex w-full md:hidden" role="group" aria-label="Darstellung">
+        {!(zeigeAuswahl && teams.length > 1) && (
+          <h2 className="h-section mr-auto">{zeigeAuswahl ? team?.name : "Saison-Matrix"}</h2>
+        )}
+        <div className="seg md:hidden" role="group" aria-label="Darstellung">
           <button
             type="button"
             aria-pressed={!raster}
@@ -324,25 +323,29 @@ export default function MatrixTabelle({
             Raster
           </button>
         </div>
-        <label className={`toggle ${nurImRaster}`}>
-          <input
-            type="checkbox"
-            checked={nurLuecken}
-            onChange={(e) => setNurLuecken(e.target.checked)}
-          />
-          Nur Lücken
-        </label>
-        <label className={`toggle ${nurImRaster}`}>
-          <input
-            type="checkbox"
-            checked={vergangeneAus}
-            onChange={(e) => {
-              setVergangeneAus(e.target.checked);
-              merke("matrix_vergangene_aus", e.target.checked);
-            }}
-          />
-          Vergangene ausblenden
-        </label>
+        <div className={`${nurImRaster} basis-full flex-wrap gap-2 md:basis-auto`}>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={nurLuecken}
+              onChange={(e) => setNurLuecken(e.target.checked)}
+            />
+            Nur Lücken
+          </label>
+          {/* Desktop only: the phone grid already opens on the next match day.
+              Still shown on a phone while on, so a remembered "1" can be undone. */}
+          <label className={`toggle ${vergangeneAus ? "" : "hidden md:inline-flex"}`}>
+            <input
+              type="checkbox"
+              checked={vergangeneAus}
+              onChange={(e) => {
+                setVergangeneAus(e.target.checked);
+                merke("matrix_vergangene_aus", e.target.checked);
+              }}
+            />
+            Vergangene ausblenden
+          </label>
+        </div>
       </div>
 
       {ohneKader && (

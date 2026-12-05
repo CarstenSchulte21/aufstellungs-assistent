@@ -284,9 +284,16 @@
 
   /* filter toggle: a real checkbox drawn as a pill */
   .toggle {
-    @apply inline-flex cursor-pointer select-none items-center gap-2 rounded-full border border-line-strong bg-surface px-3 text-sm font-semibold text-ink-2;
-    min-height: 2.75rem;
+    @apply inline-flex cursor-pointer select-none items-center gap-2 rounded-full border border-transparent bg-sunken px-3 text-sm font-semibold text-ink-2 hover:text-club;
+    min-height: 2.25rem;
     transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), border-color 160ms cubic-bezier(0.16, 1, 0.3, 1), color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* any-pointer: a touchscreen laptop's primary pointer is the trackpad */
+  @media (any-pointer: coarse) {
+    .toggle {
+      min-height: 2.75rem;
+    }
   }
 
   .toggle:has(input:checked) {
