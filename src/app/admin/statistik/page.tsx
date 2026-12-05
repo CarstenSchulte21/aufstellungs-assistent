@@ -1,3 +1,6 @@
+import Icon from "@/components/Icon";
+import AppShell from "@/components/AppShell";
+import { navFrom } from "@/components/nav";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getAdmin } from "@/lib/supabase/admin";
@@ -71,23 +74,12 @@ export default async function StatistikPage() {
   const rollen = Array.from(proRolle.entries()).sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-primary text-white">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <a href="/admin" className="text-blue-100 hover:text-white">
-            ←
-          </a>
-          <div className="mr-auto text-[15px] font-bold">Statistik</div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-5">
-        {/* Adoption */}
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="mb-3 text-[15px] font-bold text-slate-800">
-            Adoption &amp; Erreichbarkeit
-          </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+    <AppShell nav={navFrom(session)} title="Statistik" back="/admin" width="md">
+      <div className="space-y-10">
+        {/* adoption */}
+        <section>
+          <h2 className="h-section mb-3">Adoption &amp; Erreichbarkeit</h2>
+          <dl className="sheet rows overflow-hidden">
             <Kennzahl label="Spieler gesamt" wert={adoption.spielerGesamt} />
             <Kennzahl label="mit Konto" wert={adoption.mitKonto} />
             <Kennzahl label="ohne Konto" wert={adoption.ohneKonto} ton="warn" />
@@ -98,19 +90,17 @@ export default async function StatistikPage() {
               wert={adoption.ohneKanal}
               ton={adoption.ohneKanal > 0 ? "warn" : "ok"}
             />
-          </div>
+          </dl>
         </section>
 
-        {/* Anmelde-Aktivität */}
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="mb-1 text-[15px] font-bold text-slate-800">
-            Nutzungs-Aktivität
-          </h2>
-          <p className="mb-3 text-[12px] text-slate-500">
+        {/* activity */}
+        <section>
+          <h2 className="h-section">Nutzungs-Aktivität</h2>
+          <p className="meta mb-3">
             Zuletzt aktiv (echte Seitennutzung; ersatzweise letzte Anmeldung),
             bezogen auf verknüpfte Konten ({adoption.mitKonto}).
           </p>
-          <div className="grid grid-cols-3 gap-3">
+          <dl className="sheet rows overflow-hidden">
             <Kennzahl label="aktiv (30 Tage)" wert={adoption.aktiv30} ton="ok" />
             <Kennzahl
               label="länger als 30 Tage"
@@ -122,38 +112,29 @@ export default async function StatistikPage() {
               wert={adoption.nieAktiv}
               ton={adoption.nieAktiv > 0 ? "warn" : "ok"}
             />
-          </div>
+          </dl>
 
           {adoption.stille.length > 0 && (
-            <div className="mt-4">
-              <div className="mb-1 text-[12px] font-semibold text-slate-500">
-                Stille Nutzer (nie oder lange nicht aktiv)
-              </div>
-              <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+            <>
+              <h3 className="h-sub mb-2 mt-6">Stille Nutzer (nie oder lange nicht aktiv)</h3>
+              <ul className="sheet rows overflow-hidden">
                 {adoption.stille.map((s) => (
-                  <li
-                    key={s.name}
-                    className="flex items-center justify-between px-3 py-1.5 text-[13px]"
-                  >
-                    <span className="text-slate-700">{s.name}</span>
-                    <span className="text-slate-400">
-                      {fmtDatum(s.letzteAktivitaet)}
-                    </span>
+                  <li key={s.name} className="flex items-center justify-between gap-3 px-4 py-2">
+                    <span className="font-medium">{s.name}</span>
+                    <span className="cond text-sm text-ink-2">{fmtDatum(s.letzteAktivitaet)}</span>
                   </li>
                 ))}
               </ul>
-            </div>
+            </>
           )}
         </section>
 
-        {/* Seitenaufrufe */}
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="mb-1 text-[15px] font-bold text-slate-800">
-            Seitenaufrufe (letzte 30 Tage)
-          </h2>
-          <p className="mb-3 text-[12px] text-slate-500">
+        {/* page views */}
+        <section>
+          <h2 className="h-section">Seitenaufrufe (letzte 30 Tage)</h2>
+          <p className="meta mb-3">
             Anonym erfasst — nur Seite und Rolle, kein Personenbezug. Gesamt:{" "}
-            <strong>{gesamt}</strong>
+            <strong className="text-ink">{gesamt}</strong>
             {rollen.length > 0 && (
               <>
                 {" · "}
@@ -168,34 +149,33 @@ export default async function StatistikPage() {
           </p>
 
           {topPfade.length === 0 ? (
-            <p className="text-[13px] text-slate-500">
+            <p className="sheet sheet-pad text-ink-2">
               Noch keine Aufrufe erfasst. Die Zählung beginnt mit dem nächsten
               Deployment.
             </p>
           ) : (
-            <ul className="space-y-1.5">
+            <ul className="sheet rows overflow-hidden">
               {topPfade.map(([pfad, n]) => (
-                <li key={pfad} className="text-[13px]">
-                  <div className="mb-0.5 flex items-center justify-between">
-                    <span className="text-slate-700">{label(pfad)}</span>
-                    <span className="font-semibold text-slate-500">{n}</span>
-                  </div>
-                  <div className="h-2 overflow-hidden rounded bg-slate-100">
-                    <div
-                      className="h-full rounded bg-primary"
+                <li key={pfad} className="grid grid-cols-[minmax(0,11rem)_1fr_3rem] items-center gap-3 px-4 py-2 text-sm">
+                  <span className="truncate font-medium">{label(pfad)}</span>
+                  <span className="h-2.5 overflow-hidden rounded-sm bg-sunken">
+                    <span
+                      className="block h-full rounded-sm bg-club"
                       style={{ width: `${Math.round((n / maxPfad) * 100)}%` }}
                     />
-                  </div>
+                  </span>
+                  <span className="text-right font-bold">{n}</span>
                 </li>
               ))}
             </ul>
           )}
         </section>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 
+// One figure as a row: what is counted, how many, and whether it needs a look.
 function Kennzahl({
   label,
   wert,
@@ -205,16 +185,17 @@ function Kennzahl({
   wert: number;
   ton?: "neutral" | "ok" | "warn";
 }) {
-  const farbe =
-    ton === "warn"
-      ? "text-amber-600"
-      : ton === "ok"
-      ? "text-emerald-600"
-      : "text-slate-900";
   return (
-    <div className="rounded-lg border border-slate-100 bg-slate-50/60 p-2.5">
-      <div className={`text-[22px] font-bold leading-none ${farbe}`}>{wert}</div>
-      <div className="mt-1 text-[11px] text-slate-500">{label}</div>
+    <div className="flex items-center gap-3 px-4 py-2.5">
+      <dt className="mr-auto">{label}</dt>
+      {ton === "warn" && wert > 0 && <Icon name="alert" size={18} className="text-warm" />}
+      <dd
+        className={`cond min-w-8 text-right text-xl font-extrabold ${
+          ton === "warn" && wert > 0 ? "text-warm" : ton === "ok" ? "text-ja" : ""
+        }`}
+      >
+        {wert}
+      </dd>
     </div>
   );
 }

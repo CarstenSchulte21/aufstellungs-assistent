@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
+import AppShell from "@/components/AppShell";
+import { navFrom } from "@/components/nav";
 import KaderClient, { type KaderPlayer, type TeamOpt } from "./KaderClient";
 import KaderZuordnung, {
   type FavoritRow,
@@ -188,47 +190,39 @@ export default async function KaderPage({
     }));
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-primary text-white">
-        <div className="mx-auto flex max-w-4xl items-center gap-3 px-4 py-3">
-          <a href="/" className="text-blue-100 hover:text-white">
-            ←
-          </a>
-          <div className="mr-auto text-[15px] font-bold">Kader kuratieren</div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-4xl px-4 py-5">
-        <div className="mb-4 flex flex-wrap gap-2">
+    <AppShell nav={navFrom(session)} title="Kader" width="lg">
+      {teams.length > 1 && (
+        <nav
+          aria-label="Mannschaft wählen"
+          className="snap-row -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
+        >
           {teams.map((t) => (
             <a
               key={t.id}
               href={`/kader?team=${t.id}`}
-              className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
-                t.id === selectedTeamId
-                  ? "border-primary bg-primary text-white"
-                  : "border-slate-300 bg-white text-slate-600 hover:border-slate-400"
-              }`}
+              aria-current={t.id === selectedTeamId ? "page" : undefined}
+              className="pill"
             >
               {t.name}
             </a>
           ))}
-        </div>
+        </nav>
+      )}
 
-        <KaderClient
-          halbserieId={halbserieId}
-          players={players}
-          teamMembers={players.map((p) => ({ id: p.id, name: p.name }))}
-        />
+      <KaderClient
+        halbserieId={halbserieId}
+        players={players}
+        teamMembers={players.map((p) => ({ id: p.id, name: p.name }))}
+      />
 
-        <KaderZuordnung
-          halbserieId={halbserieId}
-          teamId={selectedTeamId}
-          teamName={selectedTeamName}
-          isAdmin={session.isAdmin}
-          favoriten={favoriten}
-          kandidaten={kandidaten}
-        />
-      </main>
-    </div>
+      <KaderZuordnung
+        halbserieId={halbserieId}
+        teamId={selectedTeamId}
+        teamName={selectedTeamName}
+        isAdmin={session.isAdmin}
+        favoriten={favoriten}
+        kandidaten={kandidaten}
+      />
+    </AppShell>
   );
 }

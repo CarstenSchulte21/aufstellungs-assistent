@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import { loadTeams, loadMatrix } from "@/lib/matrix";
+import AppShell from "@/components/AppShell";
 import MatrixShell from "@/components/MatrixShell";
+import { navFrom } from "@/components/nav";
 
 export const dynamic = "force-dynamic";
 
@@ -43,23 +45,13 @@ export default async function MannschaftPage({
 
   if (meine.length === 0) {
     return (
-      <main className="min-h-screen bg-slate-50">
-        <header className="bg-primary text-white">
-          <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-            <a href="/" className="text-blue-100 hover:text-white">
-              ←
-            </a>
-            <div className="mr-auto text-[15px] font-bold">Meine Mannschaft</div>
-          </div>
-        </header>
-        <div className="mx-auto max-w-3xl px-4 py-8">
-          <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
-            Dir ist aktuell keine Stamm-Mannschaft zugeordnet. Sobald dich dein
-            Mannschaftsführer in den Kader aufgenommen hat, erscheint hier deine
-            Mannschaft.
-          </div>
+      <AppShell nav={navFrom(session)} title="Meine Mannschaft" userEmail={user?.email ?? ""}>
+        <div className="sheet sheet-pad text-ink-2">
+          Dir ist aktuell keine Stamm-Mannschaft zugeordnet. Sobald dich dein
+          Mannschaftsführer in den Kader aufgenommen hat, erscheint hier deine
+          Mannschaft.
         </div>
-      </main>
+      </AppShell>
     );
   }
 
@@ -72,13 +64,9 @@ export default async function MannschaftPage({
       teams={meine}
       matrix={matrix}
       selectedTeamId={selectedTeamId}
+      nav={navFrom(session)}
+      title="Meine Mannschaft"
       userEmail={user?.email ?? ""}
-      isAdmin={session.isAdmin}
-      isMf={session.isMf}
-      realIsAdmin={session.realIsAdmin}
-      realIsMf={session.realIsMf}
-      hatManagement={session.hatManagement}
-      modus={session.modus}
       basePath="/mannschaft"
     />
   );

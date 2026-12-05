@@ -32,12 +32,12 @@ export default function PasswortForm() {
     }
     setPw("");
     setPw2("");
-    setMsg("Passwort gespeichert ✓ Du kannst dich damit ab sofort überall anmelden.");
+    setMsg("Passwort gespeichert. Du kannst dich damit ab sofort überall anmelden.");
   }
 
   return (
-    <form onSubmit={speichern} className="max-w-sm space-y-3">
-      <label className="block text-sm font-medium text-slate-700">
+    <form onSubmit={speichern} className="sheet sheet-pad max-w-md space-y-4">
+      <label className="label">
         Neues Passwort
         <input
           type="password"
@@ -46,28 +46,30 @@ export default function PasswortForm() {
           minLength={6}
           autoComplete="new-password"
           placeholder="mind. 6 Zeichen"
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
       </label>
-      <label className="block text-sm font-medium text-slate-700">
+      <label className="label">
         Passwort wiederholen
         <input
           type="password"
           value={pw2}
           onChange={(e) => setPw2(e.target.value)}
           autoComplete="new-password"
-          className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-1 focus:ring-primary"
         />
       </label>
-      <button
-        type="submit"
-        disabled={busy}
-        className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
-      >
+      {msg && (
+        <p className="notice notice-ja" role="status">
+          {msg}
+        </p>
+      )}
+      {fehler && (
+        <p className="notice notice-nein" role="alert">
+          {fehler}
+        </p>
+      )}
+      <button type="submit" disabled={busy} className="btn btn-primary w-full sm:w-auto">
         {busy ? "Speichern…" : "Passwort speichern"}
       </button>
-      {msg && <p className="text-sm text-emerald-700">{msg}</p>}
-      {fehler && <p className="text-sm text-rose-600">{fehler}</p>}
     </form>
   );
 }

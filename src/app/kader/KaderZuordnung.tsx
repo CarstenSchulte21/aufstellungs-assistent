@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Tag } from "@/components/Status";
 import { createClient } from "@/lib/supabase/client";
 
 export type FavoritRow = {
@@ -92,107 +93,95 @@ export default function KaderZuordnung({
     }
   }
 
+  const auswahl = (wert: string, setze: (v: string) => void) => (
+    <select
+      value={wert}
+      onChange={(e) => setze(e.target.value)}
+      aria-label="Spieler wählen"
+      className="min-w-0 flex-1 sm:max-w-xs"
+    >
+      <option value="">— Spieler wählen —</option>
+      {kandidaten.map((k) => (
+        <option key={k.id} value={k.id}>
+          {k.name}
+          {k.stammTeamName ? ` (Stamm ${k.stammTeamName})` : ""}
+        </option>
+      ))}
+    </select>
+  );
+
   return (
-    <div className="mt-6 space-y-6">
-      {/* Favoriten */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-[14px] font-bold text-slate-800">
-          Favoriten ({favoriten.length})
-        </h2>
-        <p className="mb-3 text-[12px] text-slate-500">
+    <div className="mt-10 space-y-10">
+      {/* favourites */}
+      <section>
+        <h2 className="h-section">Favoriten ({favoriten.length})</h2>
+        <p className="meta mb-3">
           Zusätzliche Spieler, die für {teamName || "diese Mannschaft"} wichtig
           sind. Sie werden hier angezeigt und können pro Spieltag gezielt
           angefragt werden — aber nicht automatisch.
         </p>
 
-        {favoriten.length > 0 && (
-          <div className="mb-3 divide-y divide-slate-100 rounded-lg border border-slate-100">
-            {favoriten.map((f) => (
-              <div key={f.id} className="flex items-center gap-3 px-3 py-2">
-                <div className="mr-auto text-sm">
-                  <span className="font-medium text-slate-800">{f.name}</span>
-                  {f.meldungTeamName && (
-                    <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700">
-                      gemeldet in {f.meldungTeamName}
-                    </span>
-                  )}
-                  <span className="ml-2 text-[12px] text-slate-400">
-                    QTTR {f.qttr}
-                  </span>
-                </div>
-                <button
-                  onClick={() => removeFavorit(f.id)}
-                  disabled={busy === "rm:" + f.id}
-                  className="text-[13px] font-medium text-rose-600 hover:underline disabled:opacity-50"
-                >
-                  Entfernen
-                </button>
-              </div>
-            ))}
+        <div className="sheet overflow-hidden">
+          {favoriten.length > 0 && (
+            <ul className="rows border-b border-line">
+              {favoriten.map((f) => (
+                <li key={f.id} className="flex items-center gap-3 py-1 pl-4 pr-2">
+                  <div className="mr-auto py-2">
+                    <div className="flex flex-wrap items-center gap-x-2 font-semibold">
+                      {f.name}
+                      {f.meldungTeamName && (
+                        <Tag tone="frage">gemeldet in {f.meldungTeamName}</Tag>
+                      )}
+                    </div>
+                    <div className="text-sm text-ink-2">QTTR {f.qttr}</div>
+                  </div>
+                  <button
+                    onClick={() => removeFavorit(f.id)}
+                    disabled={busy === "rm:" + f.id}
+                    className="link-btn link-btn-danger"
+                  >
+                    Entfernen
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-col gap-2 bg-ground p-4 sm:flex-row sm:items-center">
+            {auswahl(favWahl, setFavWahl)}
+            <button
+              onClick={addFavorit}
+              disabled={!favWahl || busy === "fav"}
+              className="btn btn-primary"
+            >
+              {busy === "fav" ? "…" : "Als Favorit hinzufügen"}
+            </button>
           </div>
-        )}
-
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={favWahl}
-            onChange={(e) => setFavWahl(e.target.value)}
-            className="min-w-[200px] rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-          >
-            <option value="">— Spieler wählen —</option>
-            {kandidaten.map((k) => (
-              <option key={k.id} value={k.id}>
-                {k.name}
-                {k.stammTeamName ? ` (Stamm ${k.stammTeamName})` : ""}
-              </option>
-            ))}
-          </select>
-          <button
-            onClick={addFavorit}
-            disabled={!favWahl || busy === "fav"}
-            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
-          >
-            {busy === "fav" ? "…" : "Als Favorit hinzufügen"}
-          </button>
         </div>
       </section>
 
-      {/* Stamm holen — nur Admin */}
+      {/* fetch a regular: admin only */}
       {isAdmin && (
-        <section className="rounded-xl border border-slate-200 bg-white p-4">
-          <h2 className="text-[14px] font-bold text-slate-800">
-            Stamm holen (Admin)
-          </h2>
-          <p className="mb-3 text-[12px] text-slate-500">
+        <section>
+          <h2 className="h-section">Stamm holen (Admin)</h2>
+          <p className="meta mb-3">
             Verschiebt den Stammplatz eines Spielers zu{" "}
             {teamName || "dieser Mannschaft"}. Sein bisheriger Stamm-Platz wird
             aufgelöst. Die offizielle Meldung bleibt unberührt.
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <select
-              value={stammWahl}
-              onChange={(e) => setStammWahl(e.target.value)}
-              className="min-w-[200px] rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-            >
-              <option value="">— Spieler wählen —</option>
-              {kandidaten.map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.name}
-                  {k.stammTeamName ? ` (Stamm ${k.stammTeamName})` : ""}
-                </option>
-              ))}
-            </select>
-            <label className="flex items-center gap-1.5 text-[12px] text-slate-600">
+          <div className="sheet flex flex-col gap-2 p-4 sm:flex-row sm:flex-wrap sm:items-center">
+            {auswahl(stammWahl, setStammWahl)}
+            <label className="check sm:order-last sm:w-full">
               <input
                 type="checkbox"
                 checked={favImAlt}
                 onChange={(e) => setFavImAlt(e.target.checked)}
               />
-              als Favorit im alten Team behalten
+              Als Favorit im alten Team behalten
             </label>
             <button
               onClick={holeStamm}
               disabled={!stammWahl || busy === "stamm"}
-              className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+              className="btn btn-primary"
             >
               {busy === "stamm" ? "…" : "Stamm hierher holen"}
             </button>
@@ -201,7 +190,9 @@ export default function KaderZuordnung({
       )}
 
       {fehler && (
-        <p className="text-[13px] text-rose-600">Fehler: {fehler}</p>
+        <p className="notice notice-nein" role="alert">
+          Fehler: {fehler}
+        </p>
       )}
     </div>
   );

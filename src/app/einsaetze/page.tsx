@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
-import AppHeader from "@/components/AppHeader";
+import AppShell from "@/components/AppShell";
+import { navFrom } from "@/components/nav";
 import EinsatzForm, { type Opt } from "./EinsatzForm";
 
 export const dynamic = "force-dynamic";
@@ -89,81 +90,52 @@ export default async function EinsaetzePage() {
   }));
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader
-        userEmail={user?.email ?? ""}
-        isAdmin={session.isAdmin}
-        isMf={session.isMf}
-        realIsAdmin={session.realIsAdmin}
-        realIsMf={session.realIsMf}
-        hatManagement={session.hatManagement}
-        modus={session.modus}
-      />
-      <main className="mx-auto max-w-3xl px-4 py-5">
-        <h1 className="mb-1 text-[15px] font-bold text-slate-800">Einsätze</h1>
-        <p className="mb-4 text-[12px] text-slate-500">
-          Wie oft jemand pro Mannschaft eingeplant wurde (diese Halbserie). Im
-          WTTV gibt es kein Festspielen; die Zahlen dienen der Fairness.
-        </p>
-
-        <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
-                <th className="px-3 py-2">Spieler</th>
-                <th className="px-3 py-2">Meldung</th>
-                <th className="px-3 py-2">Einsätze je Mannschaft</th>
-                <th className="px-3 py-2">Gesamt</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} className="border-b border-slate-50">
-                  <td className="px-3 py-1.5 font-medium text-slate-800">
-                    {r.name}
-                  </td>
-                  <td className="px-3 py-1.5 text-slate-500">{r.meldung}. M.</td>
-                  <td className="px-3 py-1.5">
-                    {r.proTeam.length === 0 ? (
-                      <span className="text-slate-300">—</span>
-                    ) : (
-                      <span className="flex flex-wrap gap-1">
-                        {r.proTeam.map((t) => (
-                          <span
-                            key={t.nummer}
-                            className="rounded bg-slate-100 px-1.5 py-0.5 text-[12px] text-slate-600"
-                          >
-                            {t.nummer}. M.: {t.count}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-3 py-1.5">
-                    <span
-                      className={
-                        r.gesamt > 0
-                          ? "font-bold text-slate-800"
-                          : "text-slate-300"
-                      }
-                    >
-                      {r.gesamt}
+    <AppShell
+      nav={navFrom(session)}
+      title="Einsätze"
+      subtitle="Wie oft jemand pro Mannschaft eingeplant wurde (diese Halbserie). Im WTTV gibt es kein Festspielen; die Zahlen dienen der Fairness."
+      userEmail={user?.email ?? ""}
+    >
+      <div className="sheet scroll-thin overflow-x-auto">
+        <table className="table-app">
+          <thead>
+            <tr>
+              <th>Spieler</th>
+              <th>Meldung</th>
+              <th>Einsätze je Mannschaft</th>
+              <th className="text-right">Gesamt</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="whitespace-nowrap font-semibold">{r.name}</td>
+                <td className="whitespace-nowrap text-ink-2">{r.meldung}. M.</td>
+                <td>
+                  {r.proTeam.length === 0 ? (
+                    <span className="text-ink-3">—</span>
+                  ) : (
+                    <span className="flex flex-wrap gap-1">
+                      {r.proTeam.map((t) => (
+                        <span key={t.nummer} className="tag">
+                          {t.nummer}. M.: {t.count}
+                        </span>
+                      ))}
                     </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  )}
+                </td>
+                <td className={`text-right ${r.gesamt > 0 ? "font-bold" : "text-ink-3"}`}>
+                  {r.gesamt}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-        <div className="mt-5">
-          <EinsatzForm
-            halbserieId={halbserieId}
-            spieler={spielerOpts}
-            teams={teamOpts}
-          />
-        </div>
-      </main>
-    </div>
+      <div className="mt-10">
+        <EinsatzForm halbserieId={halbserieId} spieler={spielerOpts} teams={teamOpts} />
+      </div>
+    </AppShell>
   );
 }

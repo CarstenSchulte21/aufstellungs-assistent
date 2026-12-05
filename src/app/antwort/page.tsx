@@ -6,6 +6,9 @@ import {
 } from "@/lib/antwortToken";
 import { upsertVerfuegbarkeit } from "@/lib/telegram/abfrage";
 import { heuteBerlin } from "@/lib/cron";
+import AuthFrame from "@/components/AuthFrame";
+import Icon, { type IconName } from "@/components/Icon";
+import { StatusMark } from "@/components/Status";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +17,10 @@ const LABEL: Record<Antwort, string> = {
   abgesagt: "Ich kann nicht",
   unsicher: "Unsicher",
 };
-const FARBE: Record<Antwort, string> = {
-  zugesagt: "bg-emerald-500",
-  abgesagt: "bg-rose-500",
-  unsicher: "bg-amber-500",
+const KNOPF: Record<Antwort, { cls: string; icon: IconName }> = {
+  zugesagt: { cls: "btn btn-ja", icon: "check" },
+  abgesagt: { cls: "btn btn-nein", icon: "x" },
+  unsicher: { cls: "btn btn-secondary", icon: "wave" },
 };
 
 function fmt(iso: string) {
@@ -29,16 +32,7 @@ function fmt(iso: string) {
 }
 
 function Rahmen({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 text-[15px] font-bold text-primary">
-          🏓 Aufstellungs-Assistent
-        </div>
-        {children}
-      </div>
-    </main>
-  );
+  return <AuthFrame title="Deine Antwort">{children}</AuthFrame>;
 }
 
 export default async function AntwortPage({
@@ -50,10 +44,13 @@ export default async function AntwortPage({
   if (!daten) {
     return (
       <Rahmen>
-        <p className="text-sm text-slate-700">
+        <p className="text-ink-2">
           Dieser Link ist ungültig oder nicht mehr gültig. Bitte antworte direkt
           in der App unter „Spieltagsplanung“.
         </p>
+        <a href="/meine-spieltage" className="btn btn-primary mt-5 w-full">
+          Zur Spieltagsplanung
+        </a>
       </Rahmen>
     );
   }
@@ -75,7 +72,7 @@ export default async function AntwortPage({
   if (!spiel) {
     return (
       <Rahmen>
-        <p className="text-sm text-slate-700">Dieser Spieltag existiert nicht mehr.</p>
+        <p className="text-ink-2">Dieser Spieltag existiert nicht mehr.</p>
       </Rahmen>
     );
   }
@@ -88,7 +85,7 @@ export default async function AntwortPage({
   if (s.status === "abgesetzt") {
     return (
       <Rahmen>
-        <p className="text-sm text-slate-700">
+        <p className="text-ink-2">
           Dieses Spiel wurde abgesetzt — {beschreibung}. Du musst nichts weiter
           tun.
         </p>
@@ -99,7 +96,7 @@ export default async function AntwortPage({
   if (s.datum < heuteBerlin()) {
     return (
       <Rahmen>
-        <p className="text-sm text-slate-700">
+        <p className="text-ink-2">
           Dieser Spieltag ({beschreibung}) liegt bereits in der Vergangenheit —
           eine Antwort ist nicht mehr nötig.
         </p>
@@ -121,33 +118,38 @@ export default async function AntwortPage({
 
   return (
     <Rahmen>
-      <div className="rounded-lg bg-emerald-50 p-4">
-        <p className="text-sm font-semibold text-emerald-900">
-          Danke{spieler?.name ? `, ${(spieler as any).name.split(" ")[0]}` : ""}!
-          Deine Antwort ist gespeichert.
-        </p>
-        <p className="mt-1 text-sm text-emerald-800">
-          <strong>{LABEL[daten.antwort]}</strong> für {(s.mannschaften as any)?.name}
-          : {beschreibung}
-        </p>
+      <div className="flex items-start gap-3">
+        <StatusMark status={daten.antwort} size={44} />
+        <div>
+          <p className="text-lg font-bold leading-snug">
+            Danke{spieler?.name ? `, ${(spieler as any).name.split(" ")[0]}` : ""}!
+            Deine Antwort ist gespeichert.
+          </p>
+          <p className="mt-1 text-ink-2">
+            <strong className="font-semibold text-ink">{LABEL[daten.antwort]}</strong> für{" "}
+            {(s.mannschaften as any)?.name}: {beschreibung}
+          </p>
+        </div>
       </div>
 
-      <p className="mt-4 text-[13px] text-slate-500">
-        Falsch getippt? Du kannst deine Antwort hier direkt ändern:
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2">
-        {andere.map((a) => (
-          <a
-            key={a}
-            href={`/antwort?t=${baueAntwortToken(daten.spielerId, daten.spielId, a)}`}
-            className={`rounded-lg px-3 py-2 text-sm font-semibold text-white ${FARBE[a]}`}
-          >
-            {LABEL[a]}
-          </a>
-        ))}
+      <div className="mt-6 border-t border-line pt-5">
+        <p className="font-semibold">Falsch getippt?</p>
+        <p className="hint mb-3">Du kannst deine Antwort hier direkt ändern:</p>
+        <div className="grid gap-2">
+          {andere.map((a) => (
+            <a
+              key={a}
+              href={`/antwort?t=${baueAntwortToken(daten.spielerId, daten.spielId, a)}`}
+              className={KNOPF[a].cls}
+            >
+              <Icon name={KNOPF[a].icon} size={18} />
+              {LABEL[a]}
+            </a>
+          ))}
+        </div>
       </div>
 
-      <p className="mt-4 text-[12px] text-slate-400">
+      <p className="hint mt-6">
         Alle deine Spieltage findest du in der App unter „Spieltagsplanung“.
       </p>
     </Rahmen>

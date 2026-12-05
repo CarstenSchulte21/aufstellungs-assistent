@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ConsentForm from "./ConsentForm";
+import AuthFrame from "@/components/AuthFrame";
 
 export const dynamic = "force-dynamic";
 
@@ -29,37 +30,39 @@ export default async function EinwilligungPage() {
   if (spieler?.dsgvo_einwilligung_am) redirect("/");
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <h1 className="text-lg font-bold text-slate-900">
-          Willkommen{spieler?.name ? `, ${spieler.name}` : ""}!
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Bevor es losgeht, brauchen wir einmal deine Einwilligung nach der DSGVO.
-        </p>
+    <AuthFrame title={`Willkommen${spieler?.name ? `, ${spieler.name}` : ""}!`} wide>
+      <p className="text-ink-2">
+        Bevor es losgeht, brauchen wir einmal deine Einwilligung nach der DSGVO.
+      </p>
 
-        <div className="mt-4 space-y-3 rounded-lg bg-slate-50 p-4 text-[13px] text-slate-600">
-          <p>
-            <strong>Zweck:</strong> Der Aufstellungs-Assistent fragt deine
-            Verfügbarkeit für Spieltage ab (per Telegram oder in dieser Webapp)
-            und hilft den Mannschaftsführern bei der Planung.
-          </p>
-          <p>
-            <strong>Daten:</strong> Name, Kontaktdaten, deine Zu-/Absagen und
-            Abwesenheiten. Sichtbar für den Verein sind deine Status in der
-            Matrix; Freitext-Kommentare sehen nur du, dein Mannschaftsführer und
-            der Admin.
-          </p>
-          <p>
-            <strong>Widerruf:</strong> Du kannst deine Einwilligung jederzeit
-            gegenüber deinem Mannschaftsführer widerrufen. Ohne Einwilligung
-            bekommst du keine Bot-Nachrichten; die Webapp kannst du im Lesemodus
-            weiter nutzen.
-          </p>
+      <dl className="mt-5 space-y-4">
+        <div>
+          <dt className="font-semibold">Zweck</dt>
+          <dd className="text-ink-2">
+            Der Aufstellungs-Assistent fragt deine Verfügbarkeit für Spieltage
+            ab (per Telegram oder in dieser Webapp) und hilft den
+            Mannschaftsführern bei der Planung.
+          </dd>
         </div>
+        <div>
+          <dt className="font-semibold">Daten</dt>
+          <dd className="text-ink-2">
+            Name, Kontaktdaten, deine Zu-/Absagen und Abwesenheiten. Sichtbar
+            für den Verein sind deine Status in der Matrix; Freitext-Kommentare
+            sehen nur du, dein Mannschaftsführer und der Admin.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold">Widerruf</dt>
+          <dd className="text-ink-2">
+            Du kannst deine Einwilligung jederzeit gegenüber deinem
+            Mannschaftsführer widerrufen. Ohne Einwilligung bekommst du keine
+            Bot-Nachrichten; die Webapp kannst du im Lesemodus weiter nutzen.
+          </dd>
+        </div>
+      </dl>
 
-        <ConsentForm />
-      </div>
-    </main>
+      <ConsentForm />
+    </AuthFrame>
   );
 }

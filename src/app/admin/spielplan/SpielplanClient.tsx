@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -87,7 +88,7 @@ export default function SpielplanClient({
       }
     }
     setBusy(null);
-    setInfo("Gespeichert ✓");
+    setInfo("Gespeichert.");
     router.refresh();
   }
 
@@ -102,12 +103,12 @@ export default function SpielplanClient({
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center gap-3">
-        <label className="text-sm text-slate-600">
+        <label className="text-sm text-ink-2">
           Mannschaft:
           <select
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            className="ml-2 rounded-lg border border-slate-300 px-2 py-1 text-sm"
+            className="ml-2"
           >
             <option value="">alle</option>
             {teams.map((t) => (
@@ -117,13 +118,13 @@ export default function SpielplanClient({
             ))}
           </select>
         </label>
-        {info && <span className="text-[12px] text-emerald-600">{info}</span>}
+        {info && <span className="text-sm text-ja">{info}</span>}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
+      <div className="sheet scroll-thin overflow-x-auto">
+        <table className="table-app dense">
           <thead>
-            <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
+            <tr>
               <th className="px-2 py-2">Mannschaft</th>
               <th className="px-2 py-2">Nr</th>
               <th className="px-2 py-2">Datum</th>
@@ -136,7 +137,7 @@ export default function SpielplanClient({
           <tbody>
             {sichtbar.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-2 py-6 text-center text-slate-400">
+                <td colSpan={7} className="px-2 py-6 text-center text-ink-3">
                   Keine Spiele. Lege unten welche an.
                 </td>
               </tr>
@@ -144,8 +145,8 @@ export default function SpielplanClient({
             {sichtbar.map((r0) => {
               const r = draft[r0.id];
               return (
-                <tr key={r0.id} className="border-b border-slate-50">
-                  <td className="px-2 py-1.5 text-[12px] text-slate-500">
+                <tr key={r0.id}>
+                  <td className="px-2 py-1.5 text-sm text-ink-3">
                     {teamName(r0.mannschaft_id)}
                   </td>
                   <td className="px-2 py-1.5">
@@ -155,7 +156,7 @@ export default function SpielplanClient({
                       onChange={(e) =>
                         upd(r0.id, { spieltag_nr: Number(e.target.value) })
                       }
-                      className="w-12 rounded border border-slate-300 px-1 py-1"
+                      className="w-12"
                     />
                   </td>
                   <td className="px-2 py-1.5">
@@ -163,7 +164,7 @@ export default function SpielplanClient({
                       type="date"
                       value={r.datum}
                       onChange={(e) => upd(r0.id, { datum: e.target.value })}
-                      className="rounded border border-slate-300 px-1 py-1"
+                     
                     />
                   </td>
                   <td className="px-2 py-1.5">
@@ -171,18 +172,16 @@ export default function SpielplanClient({
                       type="time"
                       value={r.uhrzeit}
                       onChange={(e) => upd(r0.id, { uhrzeit: e.target.value })}
-                      className="w-24 rounded border border-slate-300 px-1 py-1"
+                      className="w-24"
                     />
                   </td>
                   <td className="px-2 py-1.5">
                     <button
                       onClick={() => upd(r0.id, { heim: !r.heim })}
-                      className={`rounded px-2 py-1 text-[12px] font-semibold ${
-                        r.heim
-                          ? "bg-emerald-100 text-emerald-700"
-                          : "bg-slate-100 text-slate-600"
-                      }`}
+                      title="Heim/Auswärts umschalten"
+                      className="btn btn-secondary btn-sm px-2"
                     >
+                      <Icon name={r.heim ? "home" : "away"} size={14} />
                       {r.heim ? "Heim" : "Ausw."}
                     </button>
                   </td>
@@ -191,21 +190,21 @@ export default function SpielplanClient({
                       type="text"
                       value={r.gegner}
                       onChange={(e) => upd(r0.id, { gegner: e.target.value })}
-                      className="w-full min-w-[140px] rounded border border-slate-300 px-1 py-1"
+                      className="w-full min-w-[140px]"
                     />
                   </td>
                   <td className="whitespace-nowrap px-2 py-1.5 text-right">
                     <button
                       onClick={() => save(r0.id)}
                       disabled={busy === r0.id}
-                      className="mr-2 rounded-lg bg-primary px-2.5 py-1 text-[12px] font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+                      className="btn btn-primary btn-sm"
                     >
                       Speichern
                     </button>
                     <button
                       onClick={() => del(r0.id)}
                       disabled={busy === r0.id}
-                      className="text-[12px] font-medium text-rose-600 hover:underline"
+                      className="link-btn link-btn-danger"
                     >
                       Löschen
                     </button>
@@ -262,7 +261,7 @@ function AddForms({
       status: "geplant",
     });
     setBusy(false);
-    setMsg("Spiel angelegt ✓");
+    setMsg("Spiel angelegt.");
     setGegner("");
     setNr((n) => n + 1);
     router.refresh();
@@ -290,7 +289,7 @@ function AddForms({
     }
     await supabase.from("spiele").insert(inserts);
     setBusy(false);
-    setMsg(`${anzahl} Spieltage angelegt ✓ — jetzt oben Gegner eintragen.`);
+    setMsg(`${anzahl} Spieltage angelegt — jetzt oben Gegner eintragen.`);
     router.refresh();
   }
 
@@ -298,16 +297,16 @@ function AddForms({
     <div className="grid gap-4 sm:grid-cols-2">
       <form
         onSubmit={addEinzel}
-        className="rounded-xl border border-slate-200 bg-white p-4"
+        className="sheet sheet-pad"
       >
-        <h3 className="mb-3 text-[14px] font-bold text-slate-800">
+        <h3 className="mb-3 h-sub">
           Einzelnes Spiel anlegen
         </h3>
-        <div className="space-y-2 text-[13px]">
+        <div className="space-y-2 text-sm">
           <select
             value={team}
             onChange={(e) => setTeam(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-2 py-1.5"
+            className="w-full"
           >
             {teams.map((t) => (
               <option key={t.id} value={t.id}>
@@ -321,20 +320,20 @@ function AddForms({
               value={nr}
               onChange={(e) => setNr(Number(e.target.value))}
               placeholder="Nr"
-              className="w-16 rounded-lg border border-slate-300 px-2 py-1.5"
+              className="w-16"
             />
             <input
               type="date"
               value={datum}
               onChange={(e) => setDatum(e.target.value)}
               required
-              className="rounded-lg border border-slate-300 px-2 py-1.5"
+             
             />
             <input
               type="time"
               value={uhrzeit}
               onChange={(e) => setUhrzeit(e.target.value)}
-              className="rounded-lg border border-slate-300 px-2 py-1.5"
+             
             />
           </div>
           <label className="flex items-center gap-2">
@@ -351,12 +350,12 @@ function AddForms({
             onChange={(e) => setGegner(e.target.value)}
             placeholder="Gegner"
             required
-            className="w-full rounded-lg border border-slate-300 px-2 py-1.5"
+            className="w-full"
           />
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-primary px-3 py-1.5 font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+            className="btn btn-primary btn-sm w-full"
           >
             Anlegen
           </button>
@@ -365,16 +364,16 @@ function AddForms({
 
       <form
         onSubmit={addMasse}
-        className="rounded-xl border border-slate-200 bg-white p-4"
+        className="sheet sheet-pad"
       >
-        <h3 className="mb-3 text-[14px] font-bold text-slate-800">
+        <h3 className="mb-3 h-sub">
           Mehrere Spieltage auf einmal
         </h3>
-        <div className="space-y-2 text-[13px]">
+        <div className="space-y-2 text-sm">
           <select
             value={team}
             onChange={(e) => setTeam(e.target.value)}
-            className="w-full rounded-lg border border-slate-300 px-2 py-1.5"
+            className="w-full"
           >
             {teams.map((t) => (
               <option key={t.id} value={t.id}>
@@ -388,7 +387,7 @@ function AddForms({
               type="number"
               value={anzahl}
               onChange={(e) => setAnzahl(Number(e.target.value))}
-              className="ml-2 w-16 rounded-lg border border-slate-300 px-2 py-1.5"
+              className="ml-2 w-16"
             />
           </label>
           <label className="block">
@@ -398,7 +397,7 @@ function AddForms({
               value={startDatum}
               onChange={(e) => setStartDatum(e.target.value)}
               required
-              className="ml-2 rounded-lg border border-slate-300 px-2 py-1.5"
+              className="ml-2"
             />
           </label>
           <label className="block">
@@ -407,24 +406,24 @@ function AddForms({
               type="number"
               value={abstand}
               onChange={(e) => setAbstand(Number(e.target.value))}
-              className="ml-2 w-16 rounded-lg border border-slate-300 px-2 py-1.5"
+              className="ml-2 w-16"
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-primary px-3 py-1.5 font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+            className="btn btn-primary btn-sm w-full"
           >
             Spieltage anlegen
           </button>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs text-ink-3">
             Legt Platzhalter-Spiele (Gegner „noch offen“, H/A abwechselnd) an,
             die du oben feinjustierst.
           </p>
         </div>
       </form>
       {msg && (
-        <p className="text-[12px] text-emerald-600 sm:col-span-2">{msg}</p>
+        <p className="text-sm text-ja sm:col-span-2">{msg}</p>
       )}
     </div>
   );

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Neuigkeit } from "@/lib/neuigkeiten";
+import Icon from "@/components/Icon";
 
 const MERKER = "neuigkeiten_gelesen_bis";
 
@@ -46,40 +47,32 @@ export default function NeuigkeitenKarte({ items }: { items: Neuigkeit[] }) {
   }
 
   return (
-    <section className="rounded-xl border border-sky-200 bg-sky-50/60 p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <span className="text-lg">✨</span>
-        <h2 className="mr-auto text-[15px] font-bold text-sky-900">
+    <section className="sheet overflow-hidden" aria-labelledby="neu-titel">
+      <div className="flex items-center gap-3 border-b border-line bg-club-soft py-2 pl-4 pr-2">
+        <Icon name="news" className="text-club" />
+        <h2 id="neu-titel" className="h-sub mr-auto text-club">
           Was ist neu
         </h2>
-        <button
-          onClick={gelesen}
-          disabled={busy}
-          className="rounded-lg border border-sky-300 bg-white px-2.5 py-1 text-[12px] font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
-        >
+        <button onClick={gelesen} disabled={busy} className="btn btn-ghost btn-sm">
           {busy ? "…" : "Alles gelesen"}
         </button>
       </div>
-      <ul className="space-y-2">
-        {items.map((n) => (
-          <li key={n.id} className="rounded-lg bg-white/70 p-2.5">
-            <div className="text-[13px] font-semibold text-slate-800">
-              {n.titel}
-            </div>
-            <div className="mt-0.5 text-[12px] leading-relaxed text-slate-600">
-              {n.text}
-            </div>
+      <ul className="rows">
+        {items.slice(0, 2).map((n) => (
+          <li key={n.id} className="px-4 py-3">
+            <div className="font-semibold">{n.titel}</div>
+            <p className="mt-0.5 text-sm leading-relaxed text-ink-2">{n.text}</p>
           </li>
         ))}
       </ul>
-      <div className="mt-2 text-right">
-        <a
-          href="/neuigkeiten"
-          className="text-[12px] font-medium text-sky-700 hover:underline"
-        >
-          Alle Neuigkeiten ansehen →
-        </a>
-      </div>
+      <a href="/neuigkeiten" className="row border-t border-line text-sm font-semibold text-club">
+        <span className="mr-auto">
+          {items.length > 2
+            ? `${items.length - 2} weitere · alle Neuigkeiten ansehen`
+            : "Alle Neuigkeiten ansehen"}
+        </span>
+        <Icon name="chevron-right" />
+      </a>
     </section>
   );
 }

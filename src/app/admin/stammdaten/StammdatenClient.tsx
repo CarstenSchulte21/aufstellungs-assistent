@@ -1,5 +1,6 @@
 "use client";
 
+import Icon from "@/components/Icon";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -37,21 +38,11 @@ export default function StammdatenClient({
   const [tab, setTab] = useState<"spieler" | "meldung">("spieler");
   return (
     <div>
-      <div className="mb-4 flex gap-1 rounded-lg bg-slate-100 p-1 text-sm font-medium">
-        <button
-          onClick={() => setTab("spieler")}
-          className={`rounded-md px-4 py-1.5 ${
-            tab === "spieler" ? "bg-white text-primary shadow-sm" : "text-slate-500"
-          }`}
-        >
+      <div className="seg mb-5" role="group" aria-label="Bereich">
+        <button onClick={() => setTab("spieler")} aria-pressed={tab === "spieler"}>
           Spielerstamm
         </button>
-        <button
-          onClick={() => setTab("meldung")}
-          className={`rounded-md px-4 py-1.5 ${
-            tab === "meldung" ? "bg-white text-primary shadow-sm" : "text-slate-500"
-          }`}
-        >
+        <button onClick={() => setTab("meldung")} aria-pressed={tab === "meldung"}>
           Mannschaftsmeldung
         </button>
       </div>
@@ -134,13 +125,13 @@ function SpielerTab({ spieler }: { spieler: SpielerRow[] }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Spieler suchen…"
-        className="w-full max-w-xs rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+        className="w-full max-w-xs"
       />
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
+      <div className="sheet scroll-thin overflow-x-auto">
+        <table className="table-app dense">
           <thead>
-            <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
+            <tr>
               <th className="px-2 py-2">Name</th>
               <th className="px-2 py-2">QTTR</th>
               <th className="px-2 py-2">Telefon</th>
@@ -153,12 +144,12 @@ function SpielerTab({ spieler }: { spieler: SpielerRow[] }) {
             {list.map((s0) => {
               const r = draft[s0.id];
               return (
-                <tr key={s0.id} className="border-b border-slate-50">
+                <tr key={s0.id}>
                   <td className="px-2 py-1.5">
                     <input
                       value={r.name}
                       onChange={(e) => upd(s0.id, { name: e.target.value })}
-                      className="w-full min-w-[130px] rounded border border-slate-300 px-1 py-1"
+                      className="w-full min-w-[130px]"
                     />
                   </td>
                   <td className="px-2 py-1.5">
@@ -166,35 +157,35 @@ function SpielerTab({ spieler }: { spieler: SpielerRow[] }) {
                       type="number"
                       value={r.qttr}
                       onChange={(e) => upd(s0.id, { qttr: Number(e.target.value) })}
-                      className="w-16 rounded border border-slate-300 px-1 py-1"
+                      className="w-16"
                     />
                   </td>
                   <td className="px-2 py-1.5">
                     <input
                       value={r.telefon}
                       onChange={(e) => upd(s0.id, { telefon: e.target.value })}
-                      className="w-28 rounded border border-slate-300 px-1 py-1"
+                      className="w-28"
                     />
                   </td>
                   <td className="px-2 py-1.5">
                     <input
                       value={r.email}
                       onChange={(e) => upd(s0.id, { email: e.target.value })}
-                      className="w-40 rounded border border-slate-300 px-1 py-1"
+                      className="w-40"
                     />
                   </td>
                   <td className="px-2 py-1.5">
                     {s0.dsgvo ? (
-                      <span className="text-emerald-600">✓</span>
+                      <Icon name="check" size={18} label="Einwilligung liegt vor" className="text-ja" />
                     ) : (
-                      <span className="text-slate-300">—</span>
+                      <span className="text-ink-3">—</span>
                     )}
                   </td>
                   <td className="px-2 py-1.5 text-right">
                     <button
                       onClick={() => save(s0.id)}
                       disabled={busy === s0.id}
-                      className="rounded-lg bg-primary px-2.5 py-1 text-[12px] font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+                      className="btn btn-primary btn-sm"
                     >
                       Speichern
                     </button>
@@ -208,9 +199,9 @@ function SpielerTab({ spieler }: { spieler: SpielerRow[] }) {
 
       <form
         onSubmit={add}
-        className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-4"
+        className="flex flex-wrap items-end gap-2 sheet sheet-pad"
       >
-        <h3 className="w-full text-[14px] font-bold text-slate-800">
+        <h3 className="w-full h-sub">
           Neuen Spieler anlegen
         </h3>
         <input
@@ -218,25 +209,25 @@ function SpielerTab({ spieler }: { spieler: SpielerRow[] }) {
           onChange={(e) => setName(e.target.value)}
           placeholder="Name"
           required
-          className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+         
         />
         <input
           type="number"
           value={qttr}
           onChange={(e) => setQttr(Number(e.target.value))}
           placeholder="QTTR"
-          className="w-24 rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+          className="w-24"
         />
         <input
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="E-Mail (für Login)"
-          className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+         
         />
         <button
           type="submit"
           disabled={busy === "new"}
-          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+          className="btn btn-primary btn-sm"
         >
           Anlegen
         </button>
@@ -322,26 +313,23 @@ function MeldungTab({
           <button
             key={t.id}
             onClick={() => setTeamId(t.id)}
-            className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
-              t.id === teamId
-                ? "border-primary bg-primary text-white"
-                : "border-slate-300 bg-white text-slate-600 hover:border-slate-400"
-            }`}
+            aria-pressed={t.id === teamId}
+            className="pill"
           >
             {t.name}
           </button>
         ))}
       </div>
 
-      <p className="text-[12px] text-slate-500">
+      <p className="text-sm text-ink-3">
         {team?.name} · benötigt {team?.spielstaerke} Spieler · {teamMeld.length}{" "}
         gemeldet
       </p>
 
-      <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
-        <table className="w-full text-sm">
+      <div className="sheet scroll-thin overflow-x-auto">
+        <table className="table-app dense">
           <thead>
-            <tr className="border-b border-slate-100 text-left text-[11px] uppercase tracking-wide text-slate-400">
+            <tr>
               <th className="px-2 py-2">Pos</th>
               <th className="px-2 py-2">Name</th>
               <th className="px-2 py-2">Sperrvermerk</th>
@@ -352,22 +340,22 @@ function MeldungTab({
           <tbody>
             {teamMeld.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-2 py-6 text-center text-slate-400">
+                <td colSpan={5} className="px-2 py-6 text-center text-ink-3">
                   Noch keine Spieler gemeldet.
                 </td>
               </tr>
             )}
             {teamMeld.map((m) => (
-              <tr key={m.id} className="border-b border-slate-50">
+              <tr key={m.id}>
                 <td className="px-2 py-1.5">
                   <input
                     type="number"
                     defaultValue={m.position}
                     onBlur={(e) => setPos(m, Number(e.target.value))}
-                    className="w-12 rounded border border-slate-300 px-1 py-1"
+                    className="w-12"
                   />
                 </td>
-                <td className="px-2 py-1.5 font-medium text-slate-800">
+                <td className="px-2 py-1.5 font-medium text-ink">
                   {nameOf(m.spieler_id)}
                 </td>
                 <td className="px-2 py-1.5">
@@ -387,7 +375,7 @@ function MeldungTab({
                 <td className="px-2 py-1.5 text-right">
                   <button
                     onClick={() => remove(m)}
-                    className="text-[12px] font-medium text-rose-600 hover:underline"
+                    className="link-btn link-btn-danger"
                   >
                     Entfernen
                   </button>
@@ -400,16 +388,16 @@ function MeldungTab({
 
       <form
         onSubmit={addMeldung}
-        className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-4"
+        className="flex flex-wrap items-end gap-2 sheet sheet-pad"
       >
-        <h3 className="w-full text-[14px] font-bold text-slate-800">
+        <h3 className="w-full h-sub">
           Spieler zur Meldung hinzufügen
         </h3>
         <select
           value={neuSpieler}
           onChange={(e) => setNeuSpieler(e.target.value)}
           required
-          className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
+         
         >
           <option value="">— Spieler wählen —</option>
           {verfuegbar.map((s) => (
@@ -421,11 +409,11 @@ function MeldungTab({
         <button
           type="submit"
           disabled={busy || !neuSpieler}
-          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+          className="btn btn-primary btn-sm"
         >
           Hinzufügen
         </button>
-        <p className="w-full text-[11px] text-slate-400">
+        <p className="w-full text-xs text-ink-3">
           Nur Spieler, die noch in keiner Mannschaft dieser Halbserie gemeldet
           sind. Position und RES werden automatisch vorbelegt und können oben
           angepasst werden.

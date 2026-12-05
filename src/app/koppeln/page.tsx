@@ -2,6 +2,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import KoppelnClient, { type KoppelSpieler } from "./KoppelnClient";
+import AppShell from "@/components/AppShell";
+import { navFrom } from "@/components/nav";
 
 export const dynamic = "force-dynamic";
 
@@ -42,23 +44,12 @@ export default async function KoppelnPage() {
     );
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-primary text-white">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <a href="/" className="text-blue-100 hover:text-white">
-            ←
-          </a>
-          <div className="mr-auto text-[15px] font-bold">Telegram-Kopplung</div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 py-5">
-        <p className="mb-4 text-sm text-slate-600">
-          Erzeuge für einen Spieler einen persönlichen Verbindungs-Link. Der
-          Spieler öffnet ihn (oder du selbst zum Testen), tippt in Telegram auf
-          „Start“ — danach kannst du eine Testabfrage schicken.
-        </p>
-        <KoppelnClient spieler={spieler} />
-      </main>
-    </div>
+    <AppShell
+      nav={navFrom(session)}
+      title="Telegram-Kopplung"
+      subtitle="Erzeuge für einen Spieler einen persönlichen Verbindungs-Link. Der Spieler öffnet ihn (oder du selbst zum Testen), tippt in Telegram auf „Start“ — danach kannst du eine Testabfrage schicken."
+    >
+      <KoppelnClient spieler={spieler} />
+    </AppShell>
   );
 }

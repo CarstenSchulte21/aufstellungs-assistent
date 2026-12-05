@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
+import AppShell from "@/components/AppShell";
+import { navFrom, type Nav } from "@/components/nav";
 import RegelnClient, {
   type TeamOpt,
   type SpielOpt,
@@ -36,8 +38,8 @@ export default async function RegelnPage({
 
   if (teams.length === 0) {
     return (
-      <Shell>
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+      <Shell nav={navFrom(session)}>
+        <div className="sheet sheet-pad text-ink-2">
           Du führst aktuell keine Mannschaft. Die Regelkonfiguration ist den
           Mannschaftsführern vorbehalten.
         </div>
@@ -84,7 +86,7 @@ export default async function RegelnPage({
     .sort((a: SpielerOpt, b: SpielerOpt) => a.team - b.team || a.name.localeCompare(b.name));
 
   return (
-    <Shell teams={teams} teamId={teamId}>
+    <Shell nav={navFrom(session)} teams={teams} teamId={teamId}>
       <RegelnClient
         halbserieId={halbserieId}
         teamId={teamId}
@@ -97,44 +99,36 @@ export default async function RegelnPage({
 }
 
 function Shell({
+  nav,
   children,
   teams,
   teamId,
 }: {
+  nav: Nav;
   children: React.ReactNode;
   teams?: TeamOpt[];
   teamId?: string;
 }) {
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="bg-primary text-white">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          <a href="/" className="text-blue-100 hover:text-white">
-            ←
-          </a>
-          <div className="mr-auto text-[15px] font-bold">Regeln</div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 py-5">
-        {teams && teams.length > 1 && (
-          <div className="mb-4 flex flex-wrap gap-2">
-            {teams.map((t) => (
-              <a
-                key={t.id}
-                href={`/regeln?team=${t.id}`}
-                className={`rounded-full border px-3 py-1.5 text-sm font-medium ${
-                  t.id === teamId
-                    ? "border-primary bg-primary text-white"
-                    : "border-slate-300 bg-white text-slate-600 hover:border-slate-400"
-                }`}
-              >
-                {t.name}
-              </a>
-            ))}
-          </div>
-        )}
-        {children}
-      </main>
-    </div>
+    <AppShell nav={nav} title="Regeln">
+      {teams && teams.length > 1 && (
+        <nav
+          aria-label="Mannschaft wählen"
+          className="snap-row -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0"
+        >
+          {teams.map((t) => (
+            <a
+              key={t.id}
+              href={`/regeln?team=${t.id}`}
+              aria-current={t.id === teamId ? "page" : undefined}
+              className="pill"
+            >
+              {t.name}
+            </a>
+          ))}
+        </nav>
+      )}
+      {children}
+    </AppShell>
   );
 }

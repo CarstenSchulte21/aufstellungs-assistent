@@ -1,13 +1,17 @@
+import Icon, { type IconName } from "@/components/Icon";
+
 function Q({ frage, children }: { frage: string; children: React.ReactNode }) {
   return (
-    <details className="group border-b border-slate-100 last:border-0">
-      <summary className="flex cursor-pointer list-none items-center gap-2 py-2.5 text-[14px] font-medium text-slate-800 marker:hidden">
-        <span className="text-slate-400 transition group-open:rotate-90">▸</span>
-        {frage}
+    <details className="group border-t border-line first:border-0">
+      <summary className="flex min-h-12 list-none items-center gap-3 py-2 font-semibold hover:text-club">
+        <span className="mr-auto">{frage}</span>
+        <Icon
+          name="chevron-down"
+          size={18}
+          className="text-ink-3 transition-transform duration-200 group-open:rotate-180"
+        />
       </summary>
-      <div className="space-y-2 pb-3 pl-5 pr-1 text-[13px] leading-relaxed text-slate-600">
-        {children}
-      </div>
+      <div className="prose-app pb-4">{children}</div>
     </details>
   );
 }
@@ -17,29 +21,30 @@ function Abschnitt({
   titel,
   children,
 }: {
-  icon: string;
+  icon: IconName;
   titel: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="mb-1 text-[15px] font-bold text-slate-800">
-        {icon} {titel}
+    <section>
+      <h2 className="h-section mb-2 flex items-center gap-2">
+        <Icon name={icon} className="text-club" />
+        {titel}
       </h2>
-      <div>{children}</div>
+      <div className="sheet px-4">{children}</div>
     </section>
   );
 }
 
 export default function FaqContent() {
   return (
-    <div className="space-y-4">
-      <p className="text-[13px] text-slate-500">
+    <div className="space-y-8">
+      <p className="meta">
         Kurzüberblick über alle Funktionen. Klick auf eine Frage, um die Antwort
         aufzuklappen.
       </p>
 
-      <Abschnitt icon="🏓" titel="Allgemein & Anmeldung">
+      <Abschnitt icon="paddle" titel="Allgemein & Anmeldung">
         <Q frage="Was macht der Aufstellungs-Assistent?">
           <p>
             Er hilft dem Verein, für jeden Spieltag rechtzeitig eine
@@ -70,7 +75,7 @@ export default function FaqContent() {
           <p>
             Passwort vergessen? Über Passwort vergessen auf der Anmeldeseite
             bekommst du einen Link per Mail, mit dem du ein neues setzt. Ändern
-            kannst du es später jederzeit im Menü unter Passwort ändern.
+            kannst du es später jederzeit unter Mehr → Passwort ändern.
           </p>
         </Q>
         <Q frage="Wie wird mein Profil zugeordnet?">
@@ -84,14 +89,14 @@ export default function FaqContent() {
         </Q>
         <Q frage="Ich habe mehrere Rollen — wie wechsle ich die Ansicht?">
           <p>
-            Oben rechts im Kopf gibt es einen Modus-Umschalter (Admin,
-            Mannschaftsführer, Spieler). Deine eigene Verfügbarkeit pflegst du im
+            Unter Mehr gibt es den Umschalter „Ansicht“ (Admin,
+            Mannschaftsführer, Spieler); am Computer steht er oben rechts. Deine eigene Verfügbarkeit pflegst du im
             Spieler-Modus, die Mannschaftsplanung im MF-Modus.
           </p>
         </Q>
         <Q frage="Wo sehe ich alle Spieltage aller Mannschaften?">
           <p>
-            Oben in der Navigation unter Alle Spieltage: eine kompakte Liste
+            In der Navigation unter Spieltage: eine kompakte Liste
             aller Mannschaften, nach Kalenderwoche sortiert (innerhalb einer
             Woche nach Tag, bei mehreren Spielen am selben Tag mit der 1.
             Mannschaft zuerst). Ein Klick auf einen Spieltag führt ins Detail.
@@ -100,7 +105,7 @@ export default function FaqContent() {
         <Q frage="Kann ich die Spieltage in meinen Kalender übernehmen?">
           <p>
             Ja, als Kalenderdatei (.ics). In der Mannschafts-Übersicht lädst du
-            mit dem 📅-Button alle Spieltage der gezeigten Mannschaft. Unter
+            mit dem Kalender-Button alle Spieltage der gezeigten Mannschaft. Unter
             Spieltagsplanung gibt es zusätzlich Meine Spiele als Kalender — das
             enthält die Spiele deiner Mannschaft und deine Ersatzeinsätze. Die
             Datei importierst du in deinen Kalender (Google, Apple, Outlook …);
@@ -109,15 +114,15 @@ export default function FaqContent() {
         </Q>
         <Q frage="Woran erkenne ich, dass ein Spieltag verlegt wurde?">
           <p>
-            In der Übersicht trägt ein verschobener Spieltag ein kleines
-            ↻ verlegt-Zeichen; im Tooltip steht das ursprüngliche Datum. Wird
-            gerade noch über eine Verlegung verhandelt, steht ⏳ in Klärung —
+            In der Übersicht trägt ein verschobener Spieltag die Marke
+            „verlegt“; im Tooltip steht das ursprüngliche Datum. Wird
+            gerade noch über eine Verlegung verhandelt, steht „in Klärung“ —
             dann ist der Termin noch offen und kann auch bleiben.
           </p>
         </Q>
       </Abschnitt>
 
-      <Abschnitt icon="💬" titel="Telegram-Bot">
+      <Abschnitt icon="send" titel="Telegram-Bot">
         <Q frage="Wie verbinde ich mich mit dem Bot?">
           <p>
             Dein Mannschaftsführer (oder Admin) erzeugt dir einen persönlichen
@@ -147,7 +152,7 @@ export default function FaqContent() {
         </Q>
       </Abschnitt>
 
-      <Abschnitt icon="👤" titel="Für Spieler">
+      <Abschnitt icon="plan" titel="Für Spieler">
         <Q frage="Wo gebe ich Zu- und Absagen ein?">
           <p>
             Im Spieler-Modus unter Spieltagsplanung: alle Spiele deiner
@@ -197,7 +202,7 @@ export default function FaqContent() {
         </Q>
       </Abschnitt>
 
-      <Abschnitt icon="📋" titel="Für Mannschaftsführer">
+      <Abschnitt icon="users" titel="Für Mannschaftsführer">
         <Q frage="Was sehe ich auf der Startseite?">
           <p>
             Die Matrix deiner Mannschaft (alle Spieltage und Zusagen) und
@@ -276,7 +281,7 @@ export default function FaqContent() {
         </Q>
       </Abschnitt>
 
-      <Abschnitt icon="⚙️" titel="Für Admins & Besitzer">
+      <Abschnitt icon="settings" titel="Für Admins & Besitzer">
         <Q frage="Was finde ich unter Verwaltung?">
           <p>
             Spielplan aller Mannschaften, Stammdaten und Meldungen (Spieler,
@@ -308,7 +313,7 @@ export default function FaqContent() {
         </Q>
       </Abschnitt>
 
-      <Abschnitt icon="⚖️" titel="Regeln & Ersatz (WTTV)">
+      <Abschnitt icon="rules" titel="Regeln & Ersatz (WTTV)">
         <Q frage="Nach welchen Regeln werden Ersatzspieler vorgeschlagen?">
           <p>
             Ersatz wird immer nur von unten gestellt — auf Basis der offiziellen
@@ -333,7 +338,7 @@ export default function FaqContent() {
         </Q>
       </Abschnitt>
 
-      <Abschnitt icon="🔒" titel="Datenschutz">
+      <Abschnitt icon="lock" titel="Datenschutz">
         <Q frage="Welche Daten werden verarbeitet und wer sieht was?">
           <p>
             Nur zur Spieltagsplanung des Vereins: Name, Kontaktdaten, deine Zu-

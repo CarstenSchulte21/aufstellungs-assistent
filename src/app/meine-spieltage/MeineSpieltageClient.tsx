@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import Icon from "@/components/Icon";
+import DateBlock from "@/components/DateBlock";
+import { StatusLabel, Tag } from "@/components/Status";
 
 export type ProxyOpt = { id: string; name: string };
 export type SpieltagRow = {
@@ -65,17 +68,6 @@ type Aufgabe = {
   detail: string;
   datum: string;
   anker: string;
-  cls: string;
-};
-
-const STATUS_UI: Record<string, { label: string; cls: string }> = {
-  zugesagt: { label: "Zugesagt", cls: "bg-emerald-100 text-emerald-700" },
-  abgesagt: { label: "Abgesagt", cls: "bg-rose-100 text-rose-600" },
-  unsicher: { label: "Unsicher", cls: "bg-amber-100 text-amber-700" },
-  angefragt: { label: "Angefragt", cls: "bg-amber-50 text-amber-700" },
-  erinnert: { label: "Erinnert", cls: "bg-amber-50 text-amber-700" },
-  keine_antwort: { label: "Keine Antwort", cls: "bg-slate-100 text-slate-500" },
-  nicht_angefragt: { label: "—", cls: "bg-slate-50 text-slate-400" },
 };
 
 export default function MeineSpieltageClient({
@@ -200,7 +192,6 @@ export default function MeineSpieltageClient({
         detail: gegen,
         datum: s.datum,
         anker: `s-${s.id}`,
-        cls: "bg-amber-100 text-amber-700",
       });
     else if (s.status === "unsicher")
       aufgaben.push({
@@ -208,7 +199,6 @@ export default function MeineSpieltageClient({
         detail: gegen,
         datum: s.datum,
         anker: `s-${s.id}`,
-        cls: "bg-amber-50 text-amber-700",
       });
   }
   for (const a of ersatzanfragen) {
@@ -219,7 +209,6 @@ export default function MeineSpieltageClient({
       detail: `Aushilfe für die ${a.teamNummer}. Mannschaft`,
       datum: a.datum,
       anker: `e-${a.id}`,
-      cls: "bg-blue-50 text-blue-700",
     });
   }
   aufgaben.sort((x, y) => (x.datum < y.datum ? -1 : x.datum > y.datum ? 1 : 0));
@@ -230,16 +219,29 @@ export default function MeineSpieltageClient({
     : spieltage.filter((s) => s.datum >= h);
   const ersterKommendIdx = sichtbareSpieltage.findIndex((s) => s.datum >= h);
 
+  const paarung = (s: SpieltagRow) =>
+    s.teamName ? (
+      s.heim ? (
+        <>
+          <strong className="font-bold">{s.teamName}</strong> gegen {s.gegner}
+        </>
+      ) : (
+        <>
+          {s.gegner} gegen <strong className="font-bold">{s.teamName}</strong>
+        </>
+      )
+    ) : (
+      <>
+        {s.heim ? "Heim" : "Auswärts"} gegen {s.gegner}
+      </>
+    );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {proxyOpts.length > 1 && (
-        <label className="block text-sm font-medium text-slate-700">
-          Ich trage ein für:
-          <select
-            value={zielId}
-            onChange={(e) => switchZiel(e.target.value)}
-            className="ml-2 rounded-lg border border-slate-300 px-2 py-1 text-sm"
-          >
+        <label className="label">
+          Ich trage ein für
+          <select value={zielId} onChange={(e) => switchZiel(e.target.value)}>
             {proxyOpts.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.name}
@@ -249,256 +251,181 @@ export default function MeineSpieltageClient({
         </label>
       )}
 
-      {/* Offene Aufgaben */}
+      {/* open to-dos */}
       {aufgaben.length > 0 && (
-        <section className="rounded-xl border border-amber-200 bg-amber-50/60 p-4">
-          <h2 className="mb-2 text-[15px] font-bold text-slate-800">
+        <section className="overflow-hidden rounded-card border border-warm-line bg-warm-bg">
+          <h2 className="h-sub flex items-center gap-2 px-4 pb-1 pt-3">
+            <Icon name="alert" className="text-warm" />
             Das brauchst du noch ({aufgaben.length})
           </h2>
-          <div className="space-y-1.5">
+          <ul>
             {aufgaben.map((a, i) => (
-              <a
-                key={i}
-                href={`#${a.anker}`}
-                className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-100 bg-white px-3 py-2 text-[13px] hover:border-amber-300"
-              >
-                <span
-                  className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${a.cls}`}
+              <li key={i}>
+                <a
+                  href={`#${a.anker}`}
+                  className="flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-warm-line/40"
                 >
-                  {a.titel}
-                </span>
-                <span className="text-slate-600">{a.detail}</span>
-                <span className="ml-auto text-[12px] text-slate-400">
-                  {fmt(a.datum)}
-                </span>
-              </a>
+                  <span className="mr-auto min-w-0">
+                    <span className="block font-semibold">{a.titel}</span>
+                    <span className="block text-sm text-warm">{a.detail}</span>
+                  </span>
+                  <span className="cond flex-none text-sm font-semibold text-warm">
+                    {fmtTag(a.datum)}
+                  </span>
+                  <Icon name="chevron-down" size={18} className="text-warm" />
+                </a>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
-      {/* Spieltage */}
+      {/* match days */}
       <section>
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="text-[15px] font-bold text-slate-800">Spieltage</h2>
-          <label className="flex items-center gap-1.5 text-[12px] text-slate-600">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 className="h-section">Spieltage</h2>
+          <label className="toggle">
             <input
               type="checkbox"
               checked={vergangeneAn}
               onChange={(e) => toggleVergangene(e.target.checked)}
-              className="h-4 w-4"
             />
             Vergangene anzeigen
           </label>
         </div>
-        <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-          {sichtbareSpieltage.length === 0 && (
-            <p className="p-4 text-sm text-slate-500">
-              {vergangeneAn
-                ? "Keine Spieltage gefunden."
-                : "Keine kommenden Spieltage."}
-            </p>
-          )}
-          {sichtbareSpieltage.map((s, i) => {
-            const ui = STATUS_UI[s.status] ?? STATUS_UI.nicht_angefragt;
-            const sVorbei = s.datum < h;
-            const divider = i === ersterKommendIdx && ersterKommendIdx > 0;
-            return (
-              <div
-                key={s.id}
-                id={`s-${s.id}`}
-                className={`flex scroll-mt-4 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 ${
-                  sVorbei ? "opacity-60" : ""
-                } ${divider ? "border-t-2 border-primary" : ""}`}
-              >
-                <div className="min-w-0 sm:mr-auto">
-                  <div className="text-sm font-medium text-slate-900">
-                    {fmtTag(s.datum)}
-                    {s.uhrzeit ? ` · ${s.uhrzeit.slice(0, 5)}` : ""}
-                  </div>
-                  <div className="truncate text-[13px] text-slate-600">
-                    {s.teamName ? (
-                      s.heim ? (
-                        <>
-                          <strong className="text-slate-800">{s.teamName}</strong>{" "}
-                          gegen {s.gegner}
-                        </>
-                      ) : (
-                        <>
-                          {s.gegner} gegen{" "}
-                          <strong className="text-slate-800">{s.teamName}</strong>
-                        </>
-                      )
+        {sichtbareSpieltage.length === 0 ? (
+          <p className="sheet sheet-pad text-ink-2">
+            {vergangeneAn ? "Keine Spieltage gefunden." : "Keine kommenden Spieltage."}
+          </p>
+        ) : (
+          <ul className="sheet rows overflow-hidden">
+            {sichtbareSpieltage.map((s, i) => {
+              const sVorbei = s.datum < h;
+              const divider = i === ersterKommendIdx && ersterKommendIdx > 0;
+              return (
+                <li key={s.id} id={`s-${s.id}`} className="scroll-mt-20">
+                  {divider && (
+                    <div className="cond bg-club px-4 py-1 text-sm font-semibold text-white">
+                      Ab hier kommende Spiele
+                    </div>
+                  )}
+                  <div
+                    className={`flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center ${
+                      sVorbei ? "vorbei" : ""
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-start gap-3 sm:mr-auto">
+                      <DateBlock datum={s.datum} uhrzeit={s.uhrzeit} />
+                      <div className="min-w-0">
+                        <div className="font-medium leading-snug">{paarung(s)}</div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
+                          <span className="flex items-center gap-1">
+                            <Icon name={s.heim ? "home" : "away"} size={14} />
+                            {s.heim ? "Heim" : "Auswärts"}
+                          </span>
+                          <span aria-hidden>·</span>
+                          <span>{s.fremd ? "Aushilfe-Einsatz" : `Spieltag ${s.spieltag_nr}`}</span>
+                          {s.fremd && <Tag tone="frage">Aushilfe</Tag>}
+                        </div>
+                        {(s.fremd || s.kommentar) && (
+                          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-ink-2">
+                            {s.fremd && <StatusLabel status={s.status} />}
+                            {s.kommentar && <span>„{s.kommentar}“</span>}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    {s.fremd ? (
+                      <div className="flex-none text-sm text-ink-2">über Ersatzanfrage</div>
                     ) : (
-                      <>
-                        {s.heim ? "Heim" : "Auswärts"} gegen {s.gegner}
-                      </>
-                    )}
-                    {s.fremd && (
-                      <span className="ml-2 rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
-                        Aushilfe
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-[12px] text-slate-500">
-                    {s.heim ? "Heim" : "Auswärts"}
-                    {" · "}
-                    {s.fremd ? "Aushilfe-Einsatz" : `Spieltag ${s.spieltag_nr}`}
-                    <span
-                      className={`ml-2 rounded px-1.5 py-0.5 font-semibold ${ui.cls}`}
-                    >
-                      {ui.label}
-                    </span>
-                    {s.kommentar && (
-                      <span className="ml-2 text-slate-400">· {s.kommentar}</span>
+                      <Antwort
+                        status={s.status}
+                        busy={busy === s.id}
+                        ja={s.status === "zugesagt" ? "Zugesagt" : "Zusagen"}
+                        nein={s.status === "abgesagt" ? "Abgesagt" : "Absagen"}
+                        onJa={() => antwort(s.id, "zugesagt")}
+                        onNein={() => antwort(s.id, "abgesagt")}
+                      />
                     )}
                   </div>
-                </div>
-                {s.fremd ? (
-                  <div className="flex flex-none items-center text-[12px] text-slate-400">
-                    über Ersatzanfrage
-                  </div>
-                ) : (
-                  <div className="flex flex-none gap-2">
-                    <button
-                      onClick={() => antwort(s.id, "zugesagt")}
-                      disabled={busy === s.id}
-                      className={`flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold sm:flex-none ${
-                        s.status === "zugesagt"
-                          ? "bg-emerald-500 text-white"
-                          : "border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                      }`}
-                    >
-                      ✓ Zusagen
-                    </button>
-                    <button
-                      onClick={() => antwort(s.id, "abgesagt")}
-                      disabled={busy === s.id}
-                      className={`flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold sm:flex-none ${
-                        s.status === "abgesagt"
-                          ? "bg-rose-500 text-white"
-                          : "border border-rose-300 text-rose-600 hover:bg-rose-50"
-                      }`}
-                    >
-                      ✕ Absagen
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </section>
 
-      {/* Ersatzanfragen an mich */}
+      {/* substitute requests to me */}
       {ersatzanfragen.length > 0 && (
         <section>
-          <h2 className="mb-2 text-[15px] font-bold text-slate-800">
-            Ersatzanfragen an mich
-          </h2>
-          <div className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
+          <h2 className="h-section mb-3">Ersatzanfragen an mich</h2>
+          <ul className="sheet rows overflow-hidden">
             {ersatzanfragen.map((a) => {
               const offen = ["gesendet", "freigegeben"].includes(a.status);
               const zugesagt = a.status === "zugesagt" || a.status === "eingeplant";
               return (
-                <div
+                <li
                   key={a.id}
                   id={`e-${a.id}`}
-                  className="flex scroll-mt-4 flex-col gap-2 p-3 sm:flex-row sm:items-center sm:gap-3"
+                  className="flex scroll-mt-20 flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center"
                 >
-                  <div className="min-w-0 sm:mr-auto">
-                    <div className="text-sm font-medium text-slate-900">
-                      {fmtTag(a.datum)}
-                      {a.uhrzeit ? ` · ${a.uhrzeit.slice(0, 5)}` : ""}
-                    </div>
-                    <div className="truncate text-[13px] text-slate-600">
-                      {a.heim ? "Heim" : "Auswärts"} gegen {a.gegner}
-                    </div>
-                    <div className="text-[12px] text-slate-500">
-                      Ersatz für die {a.teamNummer}. Mannschaft
-                      <span
-                        className={`ml-2 rounded px-1.5 py-0.5 font-semibold ${
-                          zugesagt
-                            ? "bg-emerald-100 text-emerald-700"
-                            : a.status === "abgelehnt"
-                            ? "bg-rose-100 text-rose-600"
-                            : "bg-amber-50 text-amber-700"
-                        }`}
-                      >
-                        {a.status === "eingeplant"
-                          ? "fest eingeplant"
-                          : a.status}
-                      </span>
+                  <div className="flex min-w-0 items-start gap-3 sm:mr-auto">
+                    <DateBlock datum={a.datum} uhrzeit={a.uhrzeit} />
+                    <div className="min-w-0">
+                      <div className="font-medium leading-snug">
+                        {a.heim ? "Heim" : "Auswärts"} gegen {a.gegner}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
+                        Ersatz für die {a.teamNummer}. Mannschaft
+                        <Tag tone={zugesagt ? "ja" : a.status === "abgelehnt" ? "nein" : "warm"}>
+                          {a.status === "eingeplant" ? "fest eingeplant" : a.status}
+                        </Tag>
+                      </div>
+                      {offen && (
+                        <div className="mt-1 text-sm font-semibold text-warm">
+                          Bitte antworten
+                          {a.frist_bis
+                            ? ` bis ${new Date(a.frist_bis).toLocaleString("de-DE", {
+                                day: "2-digit",
+                                month: "2-digit",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}`
+                            : ""}
+                        </div>
+                      )}
                     </div>
                   </div>
                   {a.status !== "eingeplant" && a.status !== "abgelaufen" && (
-                    <div className="flex flex-none gap-2">
-                      <button
-                        onClick={() => antwortErsatz(a.id, "ja")}
-                        disabled={busy === "ers:" + a.id}
-                        className={`flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold sm:flex-none ${
-                          zugesagt
-                            ? "bg-emerald-500 text-white"
-                            : "border border-emerald-300 text-emerald-700 hover:bg-emerald-50"
-                        }`}
-                      >
-                        ✓ Ich helfe aus
-                      </button>
-                      <button
-                        onClick={() => antwortErsatz(a.id, "nein")}
-                        disabled={busy === "ers:" + a.id}
-                        className={`flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold sm:flex-none ${
-                          a.status === "abgelehnt"
-                            ? "bg-rose-500 text-white"
-                            : "border border-rose-300 text-rose-600 hover:bg-rose-50"
-                        }`}
-                      >
-                        ✕ Diesmal nicht
-                      </button>
-                    </div>
+                    <Antwort
+                      status={zugesagt ? "zugesagt" : a.status === "abgelehnt" ? "abgesagt" : ""}
+                      busy={busy === "ers:" + a.id}
+                      ja="Ich helfe aus"
+                      nein="Diesmal nicht"
+                      onJa={() => antwortErsatz(a.id, "ja")}
+                      onNein={() => antwortErsatz(a.id, "nein")}
+                    />
                   )}
-                  {offen && (
-                    <span className="w-full text-[11px] text-slate-400">
-                      Bitte antworten
-                      {a.frist_bis
-                        ? ` bis ${new Date(a.frist_bis).toLocaleString("de-DE", {
-                            day: "2-digit",
-                            month: "2-digit",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}`
-                        : ""}
-                    </span>
-                  )}
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </section>
       )}
 
-      {/* Abwesenheiten */}
+      {/* absences */}
       <section>
-        <h2 className="mb-2 text-[15px] font-bold text-slate-800">
-          Abwesenheiten
-        </h2>
-        <p className="mb-2 text-[12px] text-slate-500">
-          Ein Zeitraum sagt alle Spieltage darin automatisch ab.
-        </p>
-        <div className="rounded-xl border border-slate-200 bg-white">
-          <div className="divide-y divide-slate-100">
+        <h2 className="h-section">Abwesenheiten</h2>
+        <p className="meta mb-3">Ein Zeitraum sagt alle Spieltage darin automatisch ab.</p>
+        <div className="sheet overflow-hidden">
+          <ul className="rows">
             {abwesenheiten.length === 0 && (
-              <p className="p-3 text-sm text-slate-500">
-                Keine Abwesenheiten eingetragen.
-              </p>
+              <li className="px-4 py-3 text-ink-2">Keine Abwesenheiten eingetragen.</li>
             )}
             {abwesenheiten.map((a) =>
               editId === a.id ? (
-                <div
-                  key={a.id}
-                  className="flex flex-wrap items-end gap-2 p-3 text-sm"
-                >
-                  <label className="text-[12px] text-slate-600">
+                <li key={a.id} className="grid grid-cols-2 gap-3 px-4 py-3">
+                  <label className="label">
                     Von
                     <input
                       type="date"
@@ -508,20 +435,18 @@ export default function MeineSpieltageClient({
                         setEVon(v);
                         if (!eBis || eBis < v) setEBis(v);
                       }}
-                      className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
                     />
                   </label>
-                  <label className="text-[12px] text-slate-600">
+                  <label className="label">
                     Bis
                     <input
                       type="date"
                       value={eBis}
                       min={eVon || undefined}
                       onChange={(e) => setEBis(e.target.value)}
-                      className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
                     />
                   </label>
-                  <label className="text-[12px] text-slate-600">
+                  <label className="label col-span-2">
                     Grund
                     <input
                       type="text"
@@ -529,56 +454,46 @@ export default function MeineSpieltageClient({
                       onChange={(e) => setEGrund(e.target.value)}
                       placeholder="Urlaub"
                       required
-                      className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
                     />
                   </label>
+                  <button onClick={() => setEditId(null)} className="btn btn-secondary">
+                    Abbrechen
+                  </button>
                   <button
                     onClick={() => updateAbw(a.id)}
                     disabled={busy === a.id || !eGrund.trim()}
-                    className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+                    className="btn btn-primary"
                   >
                     Speichern
                   </button>
-                  <button
-                    onClick={() => setEditId(null)}
-                    className="rounded-lg px-3 py-1.5 text-sm font-medium text-slate-500 hover:bg-slate-100"
-                  >
-                    Abbrechen
-                  </button>
-                </div>
+                </li>
               ) : (
-                <div
-                  key={a.id}
-                  className="flex items-center gap-3 p-3 text-sm"
-                >
-                  <span className="mr-auto text-slate-700">
-                    {fmt(a.von)} – {fmt(a.bis)}
-                    {a.grund && (
-                      <span className="ml-2 text-slate-400">· {a.grund}</span>
-                    )}
+                <li key={a.id} className="flex flex-wrap items-center gap-x-1 py-1 pl-4 pr-2">
+                  <span className="mr-auto py-2">
+                    <span className="block font-medium">
+                      {fmt(a.von)} – {fmt(a.bis)}
+                    </span>
+                    {a.grund && <span className="block text-sm text-ink-2">{a.grund}</span>}
                   </span>
-                  <button
-                    onClick={() => startEdit(a)}
-                    className="text-[13px] font-medium text-primary hover:underline"
-                  >
+                  <button onClick={() => startEdit(a)} className="link-btn">
                     Bearbeiten
                   </button>
                   <button
                     onClick={() => delAbw(a.id)}
                     disabled={busy === a.id}
-                    className="text-[13px] font-medium text-rose-600 hover:underline"
+                    className="link-btn link-btn-danger"
                   >
                     Löschen
                   </button>
-                </div>
+                </li>
               )
             )}
-          </div>
+          </ul>
           <form
             onSubmit={addAbw}
-            className="flex flex-wrap items-end gap-2 border-t border-slate-100 p-3"
+            className="grid grid-cols-2 gap-3 border-t border-line bg-ground px-4 py-4 sm:grid-cols-[1fr_1fr_1.4fr_auto] sm:items-end"
           >
-            <label className="text-[12px] text-slate-600">
+            <label className="label">
               Von
               <input
                 type="date"
@@ -586,14 +501,13 @@ export default function MeineSpieltageClient({
                 onChange={(e) => {
                   const v = e.target.value;
                   setVon(v);
-                  // Bis mitziehen, damit es nie vor Von liegt / dort startet
+                  // pull "bis" along so it never lies before "von"
                   if (!bis || bis < v) setBis(v);
                 }}
                 required
-                className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
               />
             </label>
-            <label className="text-[12px] text-slate-600">
+            <label className="label">
               Bis
               <input
                 type="date"
@@ -601,10 +515,9 @@ export default function MeineSpieltageClient({
                 min={von || undefined}
                 onChange={(e) => setBis(e.target.value)}
                 required
-                className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
               />
             </label>
-            <label className="text-[12px] text-slate-600">
+            <label className="label col-span-2 sm:col-span-1">
               Grund
               <input
                 type="text"
@@ -612,24 +525,66 @@ export default function MeineSpieltageClient({
                 onChange={(e) => setGrund(e.target.value)}
                 placeholder="Urlaub"
                 required
-                className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
               />
             </label>
             <button
               type="submit"
               disabled={busy === "abw" || !von || !bis || !grund.trim()}
-              className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+              className="btn btn-primary col-span-2 sm:col-span-1"
             >
               Hinzufügen
             </button>
           </form>
         </div>
       </section>
+    </div>
+  );
+}
 
-      <p className="text-[12px] text-slate-400">
-        Für den Verein sichtbar sind deine Status in der Matrix. Freitext-
-        Kommentare sehen nur du, dein Mannschaftsführer und der Admin.
-      </p>
+// The two answer buttons; the chosen one is filled and carries its icon.
+function Antwort({
+  status,
+  busy,
+  ja,
+  nein,
+  onJa,
+  onNein,
+}: {
+  status: string;
+  busy: boolean;
+  ja: string;
+  nein: string;
+  onJa: () => void;
+  onNein: () => void;
+}) {
+  const offen = OFFEN_STATUS.includes(status) || status === "unsicher";
+  return (
+    <div className="flex-none">
+      {offen && (
+        <div className="mb-1.5 sm:text-right">
+          <StatusLabel status={status} />
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          onClick={onJa}
+          disabled={busy}
+          aria-pressed={status === "zugesagt"}
+          className="btn btn-ja"
+        >
+          <Icon name="check" size={18} />
+          {ja}
+        </button>
+        <button
+          onClick={onNein}
+          disabled={busy}
+          aria-pressed={status === "abgesagt"}
+          className="btn btn-nein"
+        >
+          <Icon name="x" size={18} />
+          {nein}
+        </button>
+      </div>
     </div>
   );
 }

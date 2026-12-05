@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import Icon from "@/components/Icon";
 
 export default function WillkommenButton() {
   const router = useRouter();
@@ -17,12 +18,9 @@ export default function WillkommenButton() {
   }
 
   return (
-    <button
-      onClick={los}
-      disabled={busy}
-      className="rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
-    >
-      {busy ? "…" : "Los geht's →"}
+    <button onClick={los} disabled={busy} className="btn btn-primary w-full sm:w-auto">
+      {busy ? "…" : "Los geht's"}
+      <Icon name="away" size={18} />
     </button>
   );
 }

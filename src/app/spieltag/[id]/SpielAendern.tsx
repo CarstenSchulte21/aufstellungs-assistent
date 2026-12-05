@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Tag } from "@/components/Status";
 
 export type BearbeitenData = {
   datum: string;
@@ -63,40 +64,35 @@ export default function SpielAendern({
   }
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <div className="flex items-center gap-2">
-        <h3 className="text-[15px] font-bold text-slate-800">Spiel bearbeiten</h3>
+    <section>
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="h-section mr-auto">Spiel bearbeiten</h3>
         {data.verlegtVon && (
-          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700">
+          <Tag tone="warm" icon="moved">
             verlegt (ursprgl. {data.verlegtVon})
-          </span>
+          </Tag>
         )}
         {data.inKlaerung && (
-          <span className="rounded bg-sky-100 px-1.5 py-0.5 text-[11px] font-semibold text-sky-700">
+          <Tag tone="frage" icon="clock">
             Verlegung in Klärung
-          </span>
+          </Tag>
         )}
-        {data.status === "abgesetzt" && (
-          <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[11px] font-semibold text-rose-700">
-            abgesetzt
-          </span>
-        )}
+        {data.status === "abgesetzt" && <Tag tone="nein">abgesetzt</Tag>}
         <button
           onClick={() => setOffen((o) => !o)}
-          className="ml-auto rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[13px] font-medium text-slate-700 hover:border-slate-400"
+          aria-expanded={offen}
+          className="btn btn-secondary btn-sm"
         >
           {offen ? "Schließen" : "Ändern"}
         </button>
       </div>
 
       {offen && (
-        <div className="mt-3 space-y-4">
-          {/* Verlegung in Klärung (Marker) */}
-          <div className="rounded-lg border border-sky-100 bg-sky-50/40 p-3">
-            <div className="mb-1 text-[13px] font-semibold text-sky-800">
-              Verlegung in Klärung
-            </div>
-            <p className="mb-2 text-[11px] text-slate-500">
+        <div className="sheet rows mt-3 overflow-hidden">
+          {/* being renegotiated (marker) */}
+          <div className="sheet-pad">
+            <h4 className="h-sub">Verlegung in Klärung</h4>
+            <p className="hint mb-3 mt-1">
               Markiere den Spieltag, solange eine Verlegung noch verhandelt wird.
               Der Termin bleibt bestehen und wird normal abgefragt — bereits
               zugesagte Spieler werden beim Markieren kurz vorgewarnt.
@@ -105,7 +101,7 @@ export default function SpielAendern({
               <button
                 onClick={() => ruf("klaerung", { an: false })}
                 disabled={busy === "klaerung"}
-                className="rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-sm font-semibold text-sky-700 hover:bg-sky-50 disabled:opacity-50"
+                className="btn btn-secondary"
               >
                 {busy === "klaerung" ? "…" : "Klärung beenden (Termin bleibt)"}
               </button>
@@ -113,101 +109,83 @@ export default function SpielAendern({
               <button
                 onClick={() => ruf("klaerung", { an: true })}
                 disabled={busy === "klaerung"}
-                className="rounded-lg bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
+                className="btn btn-secondary"
               >
                 {busy === "klaerung" ? "…" : "Als „in Klärung“ markieren"}
               </button>
             )}
           </div>
 
-          {/* Verlegen */}
-          <div className="rounded-lg border border-slate-100 p-3">
-            <div className="mb-2 text-[13px] font-semibold text-slate-700">
-              Termin verlegen
-            </div>
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="text-[12px] text-slate-600">
+          {/* move */}
+          <div className="sheet-pad">
+            <h4 className="h-sub mb-2">Termin verlegen</h4>
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
+              <label className="label">
                 Datum
-                <input
-                  type="date"
-                  value={datum}
-                  onChange={(e) => setDatum(e.target.value)}
-                  className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
-                />
+                <input type="date" value={datum} onChange={(e) => setDatum(e.target.value)} />
               </label>
-              <label className="text-[12px] text-slate-600">
+              <label className="label">
                 Uhrzeit
-                <input
-                  type="time"
-                  value={uhrzeit}
-                  onChange={(e) => setUhrzeit(e.target.value)}
-                  className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
-                />
+                <input type="time" value={uhrzeit} onChange={(e) => setUhrzeit(e.target.value)} />
               </label>
               <button
                 onClick={() => ruf("verlegen", { datum, uhrzeit })}
                 disabled={busy === "verlegen"}
-                className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+                className="btn btn-primary col-span-2"
               >
                 {busy === "verlegen" ? "…" : "Verlegen"}
               </button>
             </div>
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="hint mt-2">
               Bei geändertem Datum werden bestehende Zusagen zurückgesetzt und der
               Stamm für den neuen Termin automatisch neu gefragt.
             </p>
           </div>
 
-          {/* Heimrecht / Ort */}
-          <div className="rounded-lg border border-slate-100 p-3">
-            <div className="mb-2 text-[13px] font-semibold text-slate-700">
-              Heimrecht / Ort
-            </div>
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="text-[12px] text-slate-600">
+          {/* home right / venue */}
+          <div className="sheet-pad">
+            <h4 className="h-sub mb-2">Heimrecht / Ort</h4>
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:items-end">
+              <label className="label">
                 Heim/Auswärts
                 <select
                   value={heim ? "heim" : "ausw"}
                   onChange={(e) => setHeim(e.target.value === "heim")}
-                  className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
                 >
                   <option value="heim">Heim</option>
                   <option value="ausw">Auswärts</option>
                 </select>
               </label>
-              <label className="text-[12px] text-slate-600">
+              <label className="label sm:flex-1">
                 Ort
                 <input
                   type="text"
                   value={ort}
                   onChange={(e) => setOrt(e.target.value)}
                   placeholder="Halle / Adresse"
-                  className="mt-1 block rounded-lg border border-slate-300 px-2 py-1 text-sm"
                 />
               </label>
               <button
                 onClick={() => ruf("heimrecht", { heim, ort })}
                 disabled={busy === "heimrecht"}
-                className="rounded-lg bg-primary px-3 py-1.5 text-sm font-semibold text-white hover:bg-primary-dark disabled:opacity-50"
+                className="btn btn-primary col-span-2"
               >
                 {busy === "heimrecht" ? "…" : "Ändern & informieren"}
               </button>
             </div>
-            <p className="mt-1 text-[11px] text-slate-400">
+            <p className="hint mt-2">
               Zusagen bleiben erhalten; alle Beteiligten werden per Telegram
               informiert.
             </p>
           </div>
 
-          {/* Absetzen */}
-          <div className="rounded-lg border border-rose-100 p-3">
-            <div className="mb-2 text-[13px] font-semibold text-rose-700">
-              Spiel absetzen / Ausfall
-            </div>
+          {/* cancel */}
+          <div className="sheet-pad">
+            <h4 className="h-sub mb-2 text-nein">Spiel absetzen / Ausfall</h4>
             <button
               onClick={absetzen}
               disabled={busy === "absetzen" || data.status === "abgesetzt"}
-              className="rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-sm font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+              className="btn btn-danger"
             >
               {busy === "absetzen"
                 ? "…"
@@ -216,10 +194,13 @@ export default function SpielAendern({
                 : "Spiel absetzen"}
             </button>
           </div>
-
-          {msg && <p className="text-[12px] text-slate-600">{msg}</p>}
         </div>
       )}
-    </div>
+      {offen && msg && (
+        <p className="notice mt-3" role="status">
+          {msg}
+        </p>
+      )}
+    </section>
   );
 }

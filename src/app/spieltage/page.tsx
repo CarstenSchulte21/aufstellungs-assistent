@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
-import AppHeader from "@/components/AppHeader";
+import AppShell from "@/components/AppShell";
+import { navFrom } from "@/components/nav";
 import SpieltageListe, { type Spiel } from "./SpieltageListe";
 
 export const dynamic = "force-dynamic";
@@ -61,28 +62,13 @@ export default async function SpieltageUebersicht() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <AppHeader
-        userEmail={user?.email ?? ""}
-        isAdmin={session.isAdmin}
-        isMf={session.isMf}
-        realIsAdmin={session.realIsAdmin}
-        realIsMf={session.realIsMf}
-        hatManagement={session.hatManagement}
-        modus={session.modus}
-        spielerCount={0}
-      />
-      <main className="mx-auto max-w-3xl px-4 py-5">
-        <div className="mb-4">
-          <h1 className="text-lg font-bold text-slate-900">Alle Spieltage</h1>
-          <p className="text-[13px] text-slate-500">
-            {hs?.bezeichnung ? `${hs.bezeichnung} · ` : ""}alle Mannschaften,
-            nach Kalenderwoche
-          </p>
-        </div>
-
-        <SpieltageListe spiele={spiele} heute={berlinHeute()} />
-      </main>
-    </div>
+    <AppShell
+      nav={navFrom(session)}
+      title="Alle Spieltage"
+      subtitle={`${hs?.bezeichnung ? `${hs.bezeichnung} · ` : ""}alle Mannschaften, nach Kalenderwoche`}
+      userEmail={user?.email ?? ""}
+    >
+      <SpieltageListe spiele={spiele} heute={berlinHeute()} />
+    </AppShell>
   );
 }

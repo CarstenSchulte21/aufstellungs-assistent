@@ -35,20 +35,18 @@ export default function MeinePraeferenzen({
       },
     });
     setBusy(false);
-    setMsg(error ? "Fehler: " + error.message : "Gespeichert ✓");
+    setMsg(error ? "Fehler: " + error.message : "Gespeichert.");
     router.refresh();
   }
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-3">
-      <div className="mb-1 text-[12px] font-semibold text-slate-500">
-        Meine Präferenzen
-      </div>
-      <p className="mb-2 text-[11px] text-slate-400">
+    <section>
+      <h2 className="h-section">Meine Präferenzen</h2>
+      <p className="meta mb-3">
         Hinweise für deinen Mannschaftsführer bei der Planung — keine Garantie.
       </p>
-      <div className="flex flex-col gap-1.5 text-[13px] text-slate-700">
-        <label className="flex items-center gap-2">
+      <div className="sheet rows overflow-hidden">
+        <label className="check px-4">
           <input
             type="checkbox"
             checked={nurHeim}
@@ -62,9 +60,9 @@ export default function MeinePraeferenzen({
               });
             }}
           />
-          nur Heimspiele
+          Nur Heimspiele
         </label>
-        <label className="flex items-center gap-2">
+        <label className="check px-4">
           <input
             type="checkbox"
             checked={keineDoppel}
@@ -78,18 +76,15 @@ export default function MeinePraeferenzen({
               });
             }}
           />
-          keine Doppeleinsätze
+          Keine Doppeleinsätze
         </label>
       </div>
 
-      <div className="mt-3 border-t border-slate-100 pt-2">
-        <div className="mb-1 text-[12px] font-semibold text-slate-500">
-          Benachrichtigungen
-        </div>
-        <label className="flex items-start gap-2 text-[13px] text-slate-700">
+      <h3 className="h-sub mb-2 mt-6">Benachrichtigungen</h3>
+      <div className="sheet">
+        <label className="check px-4">
           <input
             type="checkbox"
-            className="mt-0.5"
             checked={keineMails}
             disabled={busy}
             onChange={(e) => {
@@ -103,7 +98,7 @@ export default function MeinePraeferenzen({
           />
           <span>
             Keine E-Mails an mich
-            <span className="block text-[11px] text-slate-400">
+            <span className="block text-sm text-ink-2">
               Abfragen kommen dann nur noch per Telegram. Ohne Telegram fragt
               dich dein Mannschaftsführer persönlich.
             </span>
@@ -111,7 +106,9 @@ export default function MeinePraeferenzen({
         </label>
       </div>
 
-      {msg && <p className="mt-1 text-[12px] text-slate-500">{msg}</p>}
+      <p className="meta mt-2 min-h-5" role="status">
+        {msg}
+      </p>
     </section>
   );
 }
