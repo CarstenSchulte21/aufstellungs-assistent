@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
-// Home-screen icon: the brand paddle from the redesign's Icon set (`paddle` in
-// src/components/Icon.tsx on feat/ui-redesign), white on the club blue.
+// Home-screen icon: the brand paddle (`paddle` in src/components/Icon.tsx), white on
+// the club blue. Copied, not imported: next/og (Satori) can't render Icon's fragments.
 // Mark sits in the centre 60%, so the full-bleed icon also works as maskable.
 export function appIcon(size: number) {
   const mark = Math.round(size * 0.6);
