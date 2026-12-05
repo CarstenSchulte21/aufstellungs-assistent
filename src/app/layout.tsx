@@ -14,6 +14,8 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: "Aufstellungs-Assistent",
   description: "Spieltag-Planung für die Tischtennis-Mannschaften",
+  // iOS ignores the manifest for these; needed for a proper home-screen app.
+  appleWebApp: { capable: true, title: "Aufstellung", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
