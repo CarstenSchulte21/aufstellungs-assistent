@@ -60,6 +60,19 @@
     @apply py-2;
   }
 
+  /* iOS Safari: native date controls ignore min-height when empty and refuse to
+     shrink below their intrinsic width, so they overflow narrow grid columns. */
+  input[type="date"],
+  input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input::-webkit-date-and-time-value {
+    text-align: left;
+    min-height: 1.5em;
+  }
+
   input::placeholder,
   textarea::placeholder {
     @apply text-ink-3;
@@ -267,6 +280,13 @@
   .label > select,
   .label > textarea {
     @apply mt-1 block w-full font-normal;
+  }
+
+  /* full-width fields may shrink to their column; bare ones in flex rows keep
+     their natural width so the year and minutes stay readable */
+  .label > input[type="date"],
+  .label > input[type="time"] {
+    min-width: 0;
   }
 
   .hint {
