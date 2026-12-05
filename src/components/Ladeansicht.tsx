@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/Icon";
 
@@ -74,11 +75,16 @@ function Zeilen() {
   );
 }
 
+const nieAendern = () => () => {};
+
 export default function Ladeansicht({ appStart }: { appStart: boolean }) {
   const path = usePathname() ?? "/";
+  // Client navigation reuses the fallback rendered on the first load, so its
+  // appStart is stale there: in the browser this is always a move inside the app.
+  const start = useSyncExternalStore(nieAendern, () => false, () => appStart);
   const status = <span className="sr-only">Seite wird geladen …</span>;
 
-  if (appStart || OHNE_SHELL.some((p) => path.startsWith(p))) return <Rally />;
+  if (start || OHNE_SHELL.some((p) => path.startsWith(p))) return <Rally />;
 
   return (
     <div role="status" className="min-h-screen">

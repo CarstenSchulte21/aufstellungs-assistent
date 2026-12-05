@@ -10,6 +10,12 @@ const nextConfig = {
     NEXT_PUBLIC_BUILD_ZEIT: buildZeit,
     NEXT_PUBLIC_BUILD_SHA: buildSha,
   },
+  // Tabs navigate client-side so loading.tsx shows at once. Never reuse a
+  // page's data from the router cache, so every tab switch stays as fresh as
+  // a full page load (the prefetched loading skeleton is still reused).
+  experimental: {
+    staleTimes: { dynamic: 0 },
+  },
   // Stil-/Lint-Regeln sollen das Deployment nicht blockieren.
   // Die TypeScript-Typprüfung läuft beim Build weiterhin und bricht bei
   // echten Fehlern ab.

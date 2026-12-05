@@ -9,15 +9,18 @@ import { ladeStammTeamId } from "@/lib/kader";
 import AppShell from "@/components/AppShell";
 import { navFrom } from "@/components/nav";
 import { standVon } from "@/components/stand";
-import TeamMatrixBereich from "./TeamMatrixBereich";
-import NeuigkeitenKarte from "./NeuigkeitenKarte";
+import TeamMatrixBereich from "../TeamMatrixBereich";
+import NeuigkeitenKarte from "../NeuigkeitenKarte";
 import { ungelesene, rollenVon } from "@/lib/neuigkeiten";
 import {
   InboxAufgaben,
   SpielerAufgabenListe,
   SpielerInfoListe,
-} from "./UebersichtAufgaben";
+} from "../UebersichtAufgaben";
 
+// This page sits in the (start) route group so that a tab's prefetch of "/"
+// stops at the loading skeleton like every other page; directly under the
+// root its data would be prefetched too and shown stale on the next tab switch.
 export const dynamic = "force-dynamic";
 
 export default async function Uebersicht({
