@@ -439,6 +439,99 @@
   }
 }
 
+/* loading placeholders: a light band sweeps across */
+.skel {
+  border-radius: 0.375rem;
+  background-color: theme("colors.sunken");
+  background-image: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: skel 1.4s linear infinite;
+}
+
+@keyframes skel {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+/* loading screen: a rally. The ball crosses at constant speed (x) while a
+   second animation gives it the arc and the bounce on the table (y). */
+.rally {
+  position: relative;
+  width: 15rem;
+  height: 7rem;
+  color: theme("colors.club.DEFAULT");
+}
+
+.rally-x {
+  position: absolute;
+  left: 2.6rem;
+  top: 2.2rem;
+  animation: rally-x 0.75s linear infinite alternate;
+}
+
+.rally-ball {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: theme("colors.warm.solid");
+  animation: rally-y 0.75s infinite;
+}
+
+@keyframes rally-x {
+  to {
+    transform: translateX(9rem);
+  }
+}
+
+@keyframes rally-y {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.6, 1);
+  }
+  28% {
+    transform: translateY(-1rem);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  68% {
+    transform: translateY(2rem);
+    animation-timing-function: cubic-bezier(0.1, 0.5, 0.5, 1);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.rally-bat {
+  transform-origin: 20% 80%;
+  animation: rally-bat 1.5s infinite;
+}
+
+@keyframes rally-bat {
+  0%,
+  100% {
+    transform: rotate(12deg) translateX(0.25rem);
+  }
+  25%,
+  80% {
+    transform: rotate(-14deg);
+  }
+}
+
+/* quick pages never show the screen at all */
+.lade-ein {
+  animation: lade-ein 200ms 150ms both;
+}
+
+@keyframes lade-ein {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(1.5rem);
