@@ -29,9 +29,9 @@ export type Meldezeile = {
 type Stand = { sp: Record<string, MeldeSpieler>; reihen: Record<string, string[]> };
 
 type Props = {
-  userId: string;
   aktiv: Halbserie;
   plan: Halbserie | null;
+  revision: number; // id of the last saved audit entry, 0 = never saved
   teams: Team[];
   spieler: Stamm[];
   bisher: Meldezeile[];
@@ -62,7 +62,11 @@ function Start({ aktiv }: Props) {
     e.preventDefault();
     if (form.start <= aktiv.start) return setFehler("Der Beginn muss nach dem der laufenden Halbserie liegen.");
     setBusy(true);
-    const { error } = await supabase.from("halbserien").insert({ ...form, aktiv: false });
+    const { error } = await supabase.rpc("meldeplanung_starten", {
+      p_bezeichnung: form.bezeichnung,
+      p_start: form.start,
+      p_ende: form.ende,
+    });
     setBusy(false);
     if (error) return setFehler("Fehler: " + error.message);
     router.refresh();
@@ -112,34 +116,28 @@ function Start({ aktiv }: Props) {
   );
 }
 
-function Planer({ userId, plan, teams, spieler, bisher, geplant }: Props & { plan: Halbserie }) {
+function Planer({ plan, revision: geladen, teams, spieler, bisher, geplant }: Props & { plan: Halbserie }) {
   const supabase = createClient();
   const rueckrunde = Number(plan.start.slice(5, 7)) <= 6;
   const nummer = useMemo(() => new Map(teams.map((t) => [t.id, t.nummer])), [teams]);
 
-  const aus = (zeilen: Meldezeile[]): Stand => ({
+  const [basis, setBasis] = useState<Stand>(() => ({
     sp: Object.fromEntries(
-      spieler.map((s) => [s.id, { ...s, res: zeilen.find((m) => m.spieler_id === s.id)?.res ?? false }])
+      spieler.map((s) => [s.id, { ...s, res: geplant.find((m) => m.spieler_id === s.id)?.res ?? false }])
     ),
     reihen: Object.fromEntries(
-      teams.map((t) => [t.id, zeilen.filter((m) => m.mannschaft_id === t.id).map((m) => m.spieler_id)])
+      teams.map((t) => [t.id, geplant.filter((m) => m.mannschaft_id === t.id).map((m) => m.spieler_id)])
     ),
-  });
-  const [basis, setBasis] = useState(() => aus(geplant));
-  // A fresh plan opens with the running Meldung, to be saved as the first draft.
-  const [stand, setStand] = useState(() => aus(geplant.length ? geplant : bisher));
+  }));
+  const [stand, setStand] = useState(basis);
+  const [revision, setRevision] = useState(geladen);
   const [liste, setListe] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
   const { sp, reihen } = stand;
   const offen = JSON.stringify(stand) !== JSON.stringify(basis);
 
-  const meldeTeams = (s: Stand) =>
-    teams.map((t) => ({ nummer: t.nummer, spielstaerke: t.spielstaerke, spieler: s.reihen[t.id].map((id) => s.sp[id]) }));
-  const platz = (s: Stand, id: string) => {
-    const t = teams.find((t) => s.reihen[t.id].includes(id));
-    return t ? `${t.nummer}.${s.reihen[t.id].indexOf(id) + 1}` : null;
-  };
+  const unterste = teams.at(-1)?.id;
   const vorrunde = useMemo<Vorrunde>(
     () =>
       Object.fromEntries(
@@ -155,9 +153,8 @@ function Planer({ userId, plan, teams, spieler, bisher, geplant }: Props & { pla
     [bisher, nummer]
   );
   const { sperrvermerke, befunde } = useMemo(
-    () => pruefeMeldung(meldeTeams(stand), rueckrunde ? vorrunde : undefined),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [stand, vorrunde, rueckrunde]
+    () => pruefeMeldung(alsTeams(stand, teams), rueckrunde ? vorrunde : undefined),
+    [stand, teams, vorrunde, rueckrunde]
   );
   const fehler = befunde.filter((b) => b.stufe === "fehler");
   const hinweise = befunde.filter((b) => b.stufe === "hinweis");
@@ -196,84 +193,58 @@ function Planer({ userId, plan, teams, spieler, bisher, geplant }: Props & { pla
   }
 
   function uebernimmListe() {
-    const werte = leseQttrListe(liste);
-    const nachName = new Map(spieler.map((s) => [namensSchluessel(s.name), s.id]));
-    const unbekannt: string[] = [];
+    const ids = new Map<string, string[]>();
+    for (const s of spieler) ids.set(namensSchluessel(s.name), [...(ids.get(namensSchluessel(s.name)) ?? []), s.id]);
     const neu = { ...sp };
-    for (const w of werte) {
-      const id = nachName.get(namensSchluessel(w.name));
-      if (id) neu[id] = { ...neu[id], qttr: w.qttr, vergleichbar: w.vergleichbar };
-      else unbekannt.push(w.name);
+    const offeneZeilen: string[] = [];
+    let anzahl = 0;
+    for (const zeile of liste.split("\n")) {
+      const [w] = leseQttrListe(zeile);
+      const treffer = w ? ids.get(namensSchluessel(w.name)) ?? [] : [];
+      if (w && treffer.length === 1) {
+        neu[treffer[0]] = { ...neu[treffer[0]], qttr: w.qttr, vergleichbar: w.vergleichbar };
+        anzahl++;
+      } else if (/\d/.test(zeile)) offeneZeilen.push(zeile.trim()); // headings carry no number
     }
     setStand((s) => ({ ...s, sp: neu }));
-    setListe("");
+    setListe(offeneZeilen.join("\n"));
     setInfo(
-      `${werte.length - unbekannt.length} Q-TTR-Werte übernommen.` +
-        (unbekannt.length ? ` Nicht im Spielerstamm gefunden: ${unbekannt.join("; ")}.` : "")
+      `${anzahl} Q-TTR-Werte übernommen.` +
+        (offeneZeilen.length
+          ? ` ${offeneZeilen.length} Zeilen stehen noch im Feld: nicht lesbar, oder der Name fehlt im Spielerstamm oder kommt dort mehrfach vor.`
+          : "")
     );
   }
 
   async function speichern() {
     setBusy(true);
     setInfo("");
-    const zeilen = teams.flatMap((t) =>
-      reihen[t.id].map((id, i) => ({
-        halbserie_id: plan.id,
-        mannschaft_id: t.id,
-        spieler_id: id,
-        position: i + 1,
-        sperrvermerk: sperrvermerke.has(id),
-        res: sp[id].res,
-      }))
-    );
-    const ids = zeilen.map((z) => z.spieler_id);
-    const stammNeu = spieler
-      .map((s) => sp[s.id])
-      .filter((s) => {
-        const a = basis.sp[s.id];
-        return a.qttr !== s.qttr || a.vergleichbar !== s.vergleichbar || a.nachwuchs !== s.nachwuchs;
-      });
-    // Write the new rows first and drop the removed ones last, so a failure
-    // in between never loses the draft.
-    const antworten = await Promise.all(
-      stammNeu.map((s) =>
-        supabase
-          .from("spieler")
-          .update({ qttr: s.qttr, qttr_vergleichbar: s.vergleichbar, nachwuchs: s.nachwuchs })
-          .eq("id", s.id)
-      )
-    );
-    if (zeilen.length)
-      antworten.push(await supabase.from("meldungen").upsert(zeilen, { onConflict: "halbserie_id,spieler_id" }));
-    let fehlerText = antworten.find((a) => a.error)?.error?.message;
-    if (!fehlerText) {
-      const weg = supabase.from("meldungen").delete().eq("halbserie_id", plan.id);
-      const [a, b] = await Promise.all([
-        ids.length ? weg.not("spieler_id", "in", `(${ids.join(",")})`) : weg,
-        supabase.from("audit_log").insert({
-          benutzer_id: userId,
-          aktion: "meldeplanung_gespeichert",
-          entitaet: "halbserien",
-          entitaet_id: plan.id,
-          details: {
-            halbserie: plan.bezeichnung,
-            meldung: zeilen.map((z) => ({
-              spieler: sp[z.spieler_id].name,
-              platz: platz(stand, z.spieler_id),
-              vorher: platz(basis, z.spieler_id),
-              qttr: sp[z.spieler_id].qttr,
-              qttr_vorher: basis.sp[z.spieler_id].qttr,
-              sperrvermerk: z.sperrvermerk,
-              res: z.res,
-            })),
-            entfernt: spieler.filter((s) => platz(basis, s.id) && !ids.includes(s.id)).map((s) => s.name),
-          },
-        }),
-      ]);
-      fehlerText = (a.error ?? b.error)?.message;
-    }
+    // One transaction in the database; it refuses a draft someone else saved since.
+    const { data, error } = await supabase.rpc("meldeplanung_speichern", {
+      p_halbserie: plan.id,
+      p_revision: revision,
+      p_spieler: spieler
+        .map((s) => sp[s.id])
+        .filter((s) => {
+          const a = basis.sp[s.id];
+          return a.qttr !== s.qttr || a.vergleichbar !== s.vergleichbar || a.nachwuchs !== s.nachwuchs;
+        })
+        .map((s) => ({ id: s.id, qttr: s.qttr, qttr_vergleichbar: s.vergleichbar, nachwuchs: s.nachwuchs })),
+      p_meldung: teams.flatMap((t) =>
+        reihen[t.id].map((id, i) => ({
+          mannschaft_id: t.id,
+          spieler_id: id,
+          position: i + 1,
+          sperrvermerk: sperrvermerke.has(id),
+          res: sp[id].res && t.id !== unterste, // no RES mark in the lowest team (WO H 1.3.1)
+          spieler: sp[id].name,
+          platz: `${t.nummer}.${i + 1}`,
+        }))
+      ),
+    });
     setBusy(false);
-    if (fehlerText) return setInfo("Fehler beim Speichern: " + fehlerText);
+    if (error) return setInfo("Nicht gespeichert: " + error.message);
+    setRevision(data);
     setBasis(stand);
     setInfo("Gespeichert.");
   }
@@ -357,7 +328,7 @@ function Planer({ userId, plan, teams, spieler, bisher, geplant }: Props & { pla
 
       {teams.map((t, ti) => {
         const reihe = reihen[t.id];
-        const stamm = reihe.filter((id) => ti === teams.length - 1 || !sp[id].res).length;
+        const stamm = reihe.filter((id) => t.id === unterste || !sp[id].res).length;
         return (
           <section key={t.id}>
             <h2 className="h-section flex flex-wrap items-center gap-x-3">
@@ -379,7 +350,7 @@ function Planer({ userId, plan, teams, spieler, bisher, geplant }: Props & { pla
                       <>
                         {imFehler.has(id) && <Tag tone="nein" icon="alert">prüfen</Tag>}
                         {sperrvermerke.has(id) && <Tag tone="warm">Sperrvermerk</Tag>}
-                        {sp[id].res && <Tag>Reserve</Tag>}
+                        {sp[id].res && t.id !== unterste && <Tag>Reserve</Tag>}
                         {bisherPlatz.get(id)?.split(".")[0] !== String(t.nummer) && (
                           <Tag tone="frage">{bisherPlatz.has(id) ? `bisher ${bisherPlatz.get(id)}` : "neu"}</Tag>
                         )}
@@ -387,8 +358,13 @@ function Planer({ userId, plan, teams, spieler, bisher, geplant }: Props & { pla
                     }
                   >
                     <label className="check">
-                      <input type="checkbox" checked={sp[id].res} onChange={(e) => setSp(id, { res: e.target.checked })} />
-                      Reservespieler (RES laut click-TT)
+                      <input
+                        type="checkbox"
+                        checked={sp[id].res && t.id !== unterste}
+                        disabled={t.id === unterste}
+                        onChange={(e) => setSp(id, { res: e.target.checked })}
+                      />
+                      {t.id === unterste ? "Kein Reserve-Vermerk in der untersten Mannschaft" : "Reservespieler (RES laut click-TT)"}
                     </label>
                     <button
                       onClick={() => setReihen({ [t.id]: reihe.filter((x) => x !== id) })}
@@ -453,10 +429,11 @@ function Planer({ userId, plan, teams, spieler, bisher, geplant }: Props & { pla
   );
 }
 
+const alsTeams = (s: Stand, teams: Team[]) =>
+  teams.map((t) => ({ nummer: t.nummer, spielstaerke: t.spielstaerke, spieler: s.reihen[t.id].map((id) => s.sp[id]) }));
+
 function ordne(s: Stand, teams: Team[]): Stand {
-  const neu = nachSpielstaerke(
-    teams.map((t) => ({ nummer: t.nummer, spielstaerke: t.spielstaerke, spieler: s.reihen[t.id].map((id) => s.sp[id]) }))
-  );
+  const neu = nachSpielstaerke(alsTeams(s, teams));
   return { ...s, reihen: Object.fromEntries(teams.map((t, i) => [t.id, neu[i].spieler.map((x) => x.id)])) };
 }
 

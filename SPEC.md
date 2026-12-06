@@ -331,7 +331,7 @@ Rolle: Admin. Plant die Meldung der **nächsten** Halbserie, ohne den laufenden 
 - **Sollstärke (H 1.2/1.3.1):** je Mannschaft mindestens `spielstaerke` Stammspieler; Reservespieler zählen nur in der untersten Mannschaft. RES wird wie in click-TT angezeigt eingetragen.
 - Spieler ohne vergleichbaren Q-TTR werden nicht geprüft (Spielleiter stuft ein).
 
-Jedes Speichern schreibt die vollständige Meldung mit vorherigem Platz ins `audit_log`. Die verbindliche Meldung erfolgt weiterhin in click-TT; das Aktivschalten der geplanten Halbserie ist Teil des Halbserien-Wechsels (KONZEPT-HALBSERIENWECHSEL.md).
+Starten und Speichern laufen über die Funktionen `meldeplanung_starten` und `meldeplanung_speichern` (nur Admin, je eine Transaktion, nie auf der aktiven Halbserie). Jedes Speichern schreibt geänderte Spielerwerte (alt → neu) sowie die Meldung vorher und nachher ins `audit_log`; hat inzwischen ein anderer Admin gespeichert, wird abgelehnt statt überschrieben. Die verbindliche Meldung erfolgt weiterhin in click-TT; das Aktivschalten der geplanten Halbserie ist Teil des Halbserien-Wechsels (KONZEPT-HALBSERIENWECHSEL.md).
 
 ### Phase 2 — Ersatzlogik
 

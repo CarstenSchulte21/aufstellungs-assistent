@@ -21,33 +21,46 @@ export default async function PlanungPage() {
 
   // The plan is the Meldung of a Halbserie that is not active yet. Every other
   // screen reads the active one only, so the draft stays out of daily business.
-  const { data: plan } = aktiv
+  const { data: plan, error: e1 } = aktiv
     ? await supabase
         .from("halbserien")
         .select("id, bezeichnung, start")
         .eq("aktiv", false)
         .gt("start", aktiv.start)
-        .order("start", { ascending: false })
+        .order("start")
         .limit(1)
         .maybeSingle()
-    : { data: null };
+    : { data: null, error: null };
 
-  const { data: teams } = await supabase
+  const { data: teams, error: e2 } = await supabase
     .from("mannschaften")
     .select("id, nummer, name, liga, spielstaerke")
     .order("nummer");
-  const { data: spieler, error } = await supabase
+  const { data: spieler, error: e3 } = await supabase
     .from("spieler")
     .select("id, name, qttr, qttr_vergleichbar, nachwuchs")
     .order("qttr", { ascending: false })
     .order("name");
-  const { data: meld } = aktiv
+  const { data: meld, error: e4 } = aktiv
     ? await supabase
         .from("meldungen")
         .select("halbserie_id, mannschaft_id, spieler_id, position, sperrvermerk, res")
         .in("halbserie_id", plan ? [aktiv.id, plan.id] : [aktiv.id])
         .order("position")
-    : { data: null };
+    : { data: null, error: null };
+  // The last saved state of the plan; saving refuses an outdated one.
+  const { data: letzte, error: e5 } = plan
+    ? await supabase
+        .from("audit_log")
+        .select("id")
+        .eq("aktion", "meldeplanung_gespeichert")
+        .eq("entitaet_id", plan.id)
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null, error: null };
+  // Saving replaces the whole draft, so never open the planner on a partial load.
+  const fehler = e1 ?? e2 ?? e3 ?? e4 ?? e5;
   const von = (id?: string) =>
     ((meld ?? []) as (Meldezeile & { halbserie_id: string })[]).filter((m) => m.halbserie_id === id);
 
@@ -59,14 +72,14 @@ export default async function PlanungPage() {
       back="/admin"
       width="md"
     >
-      {error ? (
+      {fehler ? (
         <p className="notice notice-nein">
-          Die Datenbank kennt die Felder für die Planung noch nicht. Bitte zuerst die Migration
-          0023_meldeplanung.sql in Supabase ausführen.
+          Die Planung konnte nicht geladen werden ({fehler.message}). Nach einem Update bitte
+          zuerst die Migration 0023_meldeplanung.sql in Supabase ausführen.
         </p>
       ) : aktiv ? (
         <PlanungClient
-          userId={session.userId}
+          revision={letzte?.id ?? 0}
           aktiv={aktiv}
           plan={plan}
           teams={teams ?? []}

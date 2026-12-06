@@ -123,7 +123,7 @@ export function pruefeMeldung(
         befunde.push({
           stufe: "hinweis",
           spielerIds: [s.id],
-          text: `${s.name}: In der untersten Mannschaft gibt es keinen Reserve-Vermerk.`,
+          text: `${s.name}: In der untersten Mannschaft gibt es keinen Reserve-Vermerk — er entfällt beim Speichern.`,
         });
       if (!hatWert(s))
         befunde.push({
