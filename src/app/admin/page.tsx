@@ -25,6 +25,12 @@ export default async function AdminPage() {
       text: "Spieler pflegen und die Mannschaftsmeldung (Positionen, Sperrvermerk, RES) erfassen.",
     },
     {
+      href: "/admin/planung",
+      icon: "tally",
+      titel: "Mannschaftsplanung",
+      text: "Die Meldung der nächsten Halbserie planen und gegen die WTTV-Regeln prüfen.",
+    },
+    {
       href: "/admin/fuehrung",
       icon: "rules",
       titel: "Mannschaftsführung",

@@ -22,6 +22,13 @@ export type Neuigkeit = {
 
 export const NEUIGKEITEN: Neuigkeit[] = [
   {
+    id: "2026-12-mannschaftsplanung",
+    datum: "2026-12-06",
+    titel: "Mannschaftsplanung für die nächste Halbserie",
+    text: "Unter Verwaltung findest du die Mannschaftsplanung: Dort stellst du die Meldung der nächsten Halbserie zusammen, fügst die neuen Q-TTR-Werte ein und siehst sofort, ob die Reihenfolge zur Wettspielordnung passt — samt Toleranzen, Nachwuchs-Regel und Sperrvermerken. Die Planung ändert nichts am laufenden Spielbetrieb; die Meldung selbst gibst du weiterhin in click-TT ab.",
+    rollen: ["admin"],
+  },
+  {
     id: "2026-12-neues-design",
     datum: "2026-12-04",
     titel: "Neues Design, fürs Handy gemacht",
