@@ -64,6 +64,8 @@ audit_log (referenziert alle Entitäten)
 | kanal | kanal_typ | bevorzugter Kommunikationsweg |
 | proxy_spieler_id | uuid FK → spieler, nullable | wer stellvertretend einträgt (Edge Case „kein Smartphone") |
 | qttr | int | manuell gepflegt, halbjährlich aktualisiert |
+| qttr_vergleichbar | bool | false = Q-TTR aus weniger als 10 Einzeln (Stern in click-TT); Einstufung durch den Spielleiter |
+| nachwuchs | text, nullable | `nachwuchs` (SBEM) oder `kader` (WTTV-Landeskaderliste) — erhöhte Toleranz in der Meldung, siehe S13 |
 | praeferenzen | jsonb | siehe A.5 |
 | dsgvo_einwilligung_am | timestamptz, nullable | ohne Einwilligung keine Bot-Nachrichten |
 | created_at | timestamptz | |
@@ -320,6 +322,16 @@ Rolle: Admin. Tabelle aller Spiele aller Mannschaften mit Inline-Editing (Datum,
 
 #### S7 · Stammdaten & Meldungen (Admin)
 Rolle: Admin. Zwei Reiter: **Spielerstamm** (alle ~40 Spieler, Suche, Anlegen, Zusammenführen von Duplikaten, DSGVO-Status) und **Mannschaftsmeldung** (pro Halbserie und Mannschaft: Positionen, Sperrvermerk, RES — die formale Ebene). Halbserien-Wechsel („Rückrunde anlegen") kopiert Strukturen und setzt Einsatzzähler zurück.
+
+#### S13 · Mannschaftsplanung (Admin)
+Rolle: Admin. Plant die Meldung der **nächsten** Halbserie, ohne den laufenden Betrieb zu berühren: Der Entwurf liegt als `meldungen` einer noch nicht aktiven `halbserie` vor (alle anderen Screens lesen nur die aktive). Start als Kopie der laufenden Meldung; Spieler lassen sich platzweise verschieben, aus der Meldung nehmen oder neu melden. Q-TTR-Werte werden einzeln oder als kopierte click-TT-Liste eingetragen und gelten danach überall (`spieler.qttr`). Die Regel-Engine (`src/lib/engine/meldung.ts`, deterministisch) prüft live gegen die WO des DTTB mit Durchführungsbestimmungen des WTTV, Stand 01.07.2026:
+
+- **Reihenfolge (H 2.2/2.3):** Kein Spieler darf hinter einem anderen stehen, dessen Q-TTR um mehr als 35 (gleiche Mannschaft) bzw. 50 Punkte (andere Mannschaft) kleiner ist. Nachwuchs in Erwachsenen-Mannschaften: 70/85, Landeskader: 105/120.
+- **Sperrvermerk (H 2.4):** ergibt sich zwingend aus Reihenfolge und Q-TTR und wird deshalb berechnet, nicht eingegeben — für den zu tief gemeldeten Spieler und alle über ihm in seiner Mannschaft. Zur Rückrunde nur beim Verbleib in der bisherigen Mannschaft; mit Sperrvermerk aus der Vorrunde nie in eine obere Mannschaft.
+- **Sollstärke (H 1.2/1.3.1):** je Mannschaft mindestens `spielstaerke` Stammspieler; Reservespieler zählen nur in der untersten Mannschaft. RES wird wie in click-TT angezeigt eingetragen.
+- Spieler ohne vergleichbaren Q-TTR werden nicht geprüft (Spielleiter stuft ein).
+
+Starten und Speichern laufen über die Funktionen `meldeplanung_starten` und `meldeplanung_speichern` (nur Admin, je eine Transaktion, nie auf der aktiven Halbserie). Jedes Speichern schreibt geänderte Spielerwerte (alt → neu) sowie die Meldung vorher und nachher ins `audit_log`; hat inzwischen ein anderer Admin gespeichert, wird abgelehnt statt überschrieben. Die verbindliche Meldung erfolgt weiterhin in click-TT; das Aktivschalten der geplanten Halbserie ist Teil des Halbserien-Wechsels (KONZEPT-HALBSERIENWECHSEL.md).
 
 ### Phase 2 — Ersatzlogik
 
