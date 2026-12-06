@@ -56,7 +56,9 @@ create temp table fx as
               join mannschaften t2 on t2.id = m2.mannschaft_id and t2.nummer = 2)
           order by m.position limit 1) as fremd,
          gen_random_uuid() as spiel_eigen,
-         gen_random_uuid() as spiel_fremd;
+         gen_random_uuid() as spiel_fremd,
+         gen_random_uuid() as nachricht_eigen,
+         gen_random_uuid() as nachricht_fremd;
 grant select on fx to public;
 
 insert into spiele (id, halbserie_id, mannschaft_id, spieltag_nr, datum, gegner)
@@ -72,9 +74,9 @@ insert into verfuegbarkeiten (spiel_id, spieler_id, status, kommentar)
   union all select spiel_eigen, kollege, 'unsicher', 'Notiz Kollege' from fx
   union all select spiel_fremd, fremd, 'unsicher', 'Notiz fremd' from fx;
 
-insert into nachrichten (spieler_id, richtung, kanal, typ, inhalt)
-  select spieler, 'ausgehend', 'email'::kanal_typ, 'abfrage', 'Test' from fx
-  union all select fremd, 'ausgehend', 'email', 'abfrage', 'Test' from fx;
+insert into nachrichten (id, spieler_id, richtung, kanal, typ, inhalt)
+  select nachricht_eigen, spieler, 'ausgehend', 'email'::kanal_typ, 'abfrage', 'Test' from fx
+  union all select nachricht_fremd, fremd, 'ausgehend', 'email', 'abfrage', 'Test' from fx;
 
 insert into audit_log (aktion, entitaet) values ('test', 'test');
 
@@ -86,10 +88,11 @@ select is(
    where v.spiel_id = fx.spiel_eigen and v.spieler_id = fx.spieler),
   'eigene Notiz', 'a player reads their own comment');
 
-select is(
-  (select kommentar from v_verfuegbarkeiten v, fx
-   where v.spiel_id = fx.spiel_eigen and v.spieler_id = fx.kollege),
-  null, 'the matrix view hides a team mate''s comment from a player');
+select results_eq(
+  $$ select v.status::text, v.kommentar from v_verfuegbarkeiten v, fx
+     where v.spiel_id = fx.spiel_eigen and v.spieler_id = fx.kollege $$,
+  $$ values ('unsicher', null::text) $$,
+  'a player sees a team mate''s answer, but the matrix view hides the comment');
 
 with u as (update verfuegbarkeiten set status = 'zugesagt'
            where spieler_id = (select spieler from fx) and spiel_id = (select spiel_eigen from fx)
@@ -113,9 +116,10 @@ select throws_ok(
 
 select is((select count(*) from benutzer), 1::bigint, 'a player sees only their own account');
 
-select is(
-  (select count(*) from nachrichten n, fx where n.spieler_id in (fx.spieler, fx.fremd) and n.inhalt = 'Test'),
-  1::bigint, 'a player reads only messages addressed to them');
+select results_eq(
+  $$ select n.id from nachrichten n, fx where n.id in (fx.nachricht_eigen, fx.nachricht_fremd) $$,
+  $$ select nachricht_eigen from fx $$,
+  'a player reads only messages addressed to them');
 
 select is_empty($$ select 1 from audit_log $$, 'a player cannot read the audit log');
 
@@ -131,10 +135,11 @@ select is(
    where v.spiel_id = fx.spiel_eigen and v.spieler_id = fx.kollege),
   'Notiz Kollege', 'a captain reads the comments of their own team');
 
-select is(
-  (select kommentar from v_verfuegbarkeiten v, fx
-   where v.spiel_id = fx.spiel_fremd and v.spieler_id = fx.fremd),
-  null, 'the matrix view hides another team''s comment from a captain');
+select results_eq(
+  $$ select v.status::text, v.kommentar from v_verfuegbarkeiten v, fx
+     where v.spiel_id = fx.spiel_fremd and v.spieler_id = fx.fremd $$,
+  $$ values ('unsicher', null::text) $$,
+  'a captain sees another team''s answer, but the matrix view hides the comment');
 
 with u as (update verfuegbarkeiten set status = 'zugesagt'
            where spieler_id = (select kollege from fx) and spiel_id = (select spiel_eigen from fx)

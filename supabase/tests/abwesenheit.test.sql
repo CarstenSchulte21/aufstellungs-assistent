@@ -4,22 +4,31 @@ begin;
 create extension if not exists pgtap with schema extensions;
 select plan(7);
 
--- The demo player (Stamm of the 2nd team) and three new matches far in the future.
+-- The demo player and three new matches far in the future.
 create temp table fx as
   select b.spieler_id as spieler,
          gen_random_uuid() as spiel_im_zeitraum,
          gen_random_uuid() as spiel_danach,
-         gen_random_uuid() as spiel_anderes_team
+         gen_random_uuid() as spiel_meldeteam
   from auth.users u join benutzer b on b.id = u.id
   where u.email = 'spieler@example.org';
+
+-- The player stays registered (meldungen) in the 2nd team but plays as Stamm of
+-- the 3rd, so the test tells the two apart.
+delete from kader_zuordnung z using fx, halbserien h
+  where z.spieler_id = fx.spieler and z.halbserie_id = h.id and h.aktiv;
+insert into kader_zuordnung (halbserie_id, mannschaft_id, spieler_id, rolle)
+  select h.id, t.id, fx.spieler, 'stamm'
+  from fx, halbserien h, mannschaften t
+  where h.aktiv and t.nummer = 3;
 
 insert into spiele (id, halbserie_id, mannschaft_id, spieltag_nr, datum, gegner)
   select x.id, h.id, t.id, 99, x.datum, 'Testgegner'
   from fx,
        halbserien h,
-       lateral (values (fx.spiel_im_zeitraum, 2, date '2099-03-01'),
-                       (fx.spiel_danach, 2, date '2099-03-20'),
-                       (fx.spiel_anderes_team, 3, date '2099-03-02')) as x (id, team, datum)
+       lateral (values (fx.spiel_im_zeitraum, 3, date '2099-03-01'),
+                       (fx.spiel_danach, 3, date '2099-03-20'),
+                       (fx.spiel_meldeteam, 2, date '2099-03-02')) as x (id, team, datum)
        join mannschaften t on t.nummer = x.team
   where h.aktiv;
 
@@ -30,7 +39,7 @@ select results_eq(
   $$ select v.status::text, v.kommentar from verfuegbarkeiten v, fx
      where v.spiel_id = fx.spiel_im_zeitraum and v.spieler_id = fx.spieler $$,
   $$ values ('abgesagt', 'Abwesenheit') $$,
-  'a match inside the absence is cancelled');
+  'a match of the Stamm team inside the absence is cancelled');
 
 select is_empty(
   $$ select 1 from verfuegbarkeiten v, fx
@@ -39,8 +48,8 @@ select is_empty(
 
 select is_empty(
   $$ select 1 from verfuegbarkeiten v, fx
-     where v.spiel_id = fx.spiel_anderes_team and v.spieler_id = fx.spieler $$,
-  'a match of another team stays untouched');
+     where v.spiel_id = fx.spiel_meldeteam and v.spieler_id = fx.spieler $$,
+  'a match of the team the player is only registered in stays untouched');
 
 select isnt_empty(
   $$ select 1 from audit_log a, fx
