@@ -267,3 +267,39 @@ Haken erscheint live in der Matrix.
 UTC ~ morgens Europe/Berlin). Sie laufen nach dem Deployment automatisch und
 sind über `CRON_SECRET` geschützt. Manuell testen kannst du sie im Browser:
 `https://aufstellungs-assistent.vercel.app/api/cron/erstabfrage?secret=<CRON_SECRET>`.
+
+---
+
+# Automatische Prüfungen (CI)
+
+Bei jedem Pull Request und nach jedem Merge in `main` prüft GitHub den Code
+automatisch (`.github/workflows/ci.yml`). Im Pull Request erscheinen zwei Checks:
+
+- **Lint, types, unit tests, build** – Stilregeln, Typprüfung, Unit-Tests und der Build.
+- **Migrations and database tests** – startet eine Wegwerf-Datenbank, spielt alle
+  Migrationen von null ein und prüft Zugriffsrechte, Ersatz-Lock und Abwesenheiten
+  (`supabase/tests/`).
+
+Die Wegwerf-Datenbank läuft nur bei GitHub und hat keine Verbindung zur echten
+Datenbank. Es sind keine Zugangsdaten hinterlegt.
+
+## Lokal ausführen
+
+```bash
+npm run lint && npx tsc --noEmit && npm test && npm run build
+```
+
+Datenbank-Tests (braucht Docker):
+
+```bash
+npx supabase@3.4.0 start     # lokale Datenbank mit Demo-Daten und Demo-Logins
+npx supabase@3.4.0 test db   # jeder Test läuft in einer Transaktion und hinterlässt nichts
+```
+
+Die Demo-Logins stehen in `supabase/seed_local.sql`. Die Datei ist nur für die lokale
+Datenbank gedacht und bricht ab, sobald echte Spieler oder Konten vorhanden sind.
+
+## Einmaliger Handgriff (Repo-Inhaber)
+
+Damit ein roter Check das Mergen verhindert: GitHub → Settings → Rules → Rulesets →
+`main` → „Require status checks to pass" → beide Checks hinzufügen.
