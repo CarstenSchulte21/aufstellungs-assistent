@@ -47,6 +47,7 @@ export async function GET(req: Request): Promise<Response> {
     .select("id, mannschaft_id, datum")
     .eq("halbserie_id", hs.id)
     .eq("status", "geplant")
+    .neq("gegner", "noch offen") // placeholder from the bulk form, date not final
     .gte("datum", heute);
 
   let gesendet = 0;
