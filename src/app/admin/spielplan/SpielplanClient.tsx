@@ -88,7 +88,7 @@ export default function SpielplanClient({
           .eq("spiel_id", id)
           .neq("status", "nicht_angefragt") // the daily job asks them in due time
           // absent players stay cancelled (trigger apply_abwesenheit_auf_spiel)
-          .or("kommentar.is.null,kommentar.neq.Abwesenheit");
+          .or("status.neq.abgesagt,kommentar.is.null,kommentar.neq.Abwesenheit");
       }
     }
     setBusy(null);

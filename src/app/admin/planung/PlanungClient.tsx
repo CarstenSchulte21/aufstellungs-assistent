@@ -228,7 +228,8 @@ function Planer({
     );
   }
 
-  async function speichern() {
+  // Returns the new revision, or null if nothing was saved.
+  async function speichern(): Promise<number | null> {
     setBusy(true);
     setInfo("");
     // One transaction in the database; it refuses a draft someone else saved since.
@@ -255,10 +256,13 @@ function Planer({
       ),
     });
     setBusy(false);
-    if (error) return setInfo("Nicht gespeichert: " + error.message);
+    if (error) {
+      setInfo("Nicht gespeichert: " + error.message);
+      return null;
+    }
     setRevision(data);
     setBasis(stand);
-    setInfo("Gespeichert.");
+    return data;
   }
 
   async function aktivieren() {
@@ -268,11 +272,15 @@ function Planer({
       )
     )
       return;
-    setBusy(true);
     setUmschaltFehler("");
+    // Always save first: Sperrvermerke are calculated here, a copied draft still holds the old ones.
+    const gespeichert = await speichern();
+    if (gespeichert === null)
+      return setUmschaltFehler("Nicht umgeschaltet: Die Planung ließ sich nicht speichern. Bitte lade die Seite neu.");
+    setBusy(true);
     const { data, error } = await supabase.rpc("meldeplanung_aktivieren", {
       p_halbserie: plan.id,
-      p_revision: revision,
+      p_revision: gespeichert,
     });
     setBusy(false);
     if (error) return setUmschaltFehler("Nicht umgeschaltet: " + error.message);
@@ -360,7 +368,7 @@ function Planer({
           Zurücksetzen
         </button>
         <span className="text-sm text-ink-2" role="status">
-          {info || (offen && "Ungespeicherte Änderungen")}
+          {info || (offen ? "Ungespeicherte Änderungen" : revision > 0 && "Gespeichert.")}
         </span>
       </div>
 
@@ -499,10 +507,9 @@ function Planer({
             Spieltage nur noch {plan.bezeichnung}, und niemand wird mehr für alte Spiele gefragt.
           </p>
         )}
-        <button onClick={aktivieren} disabled={busy || offen} className="btn btn-primary">
-          Jetzt aktiv schalten
+        <button onClick={aktivieren} disabled={busy} className="btn btn-primary">
+          Speichern und aktiv schalten
         </button>
-        {offen && <p className="text-sm text-ink-2">Speichere die Planung zuerst.</p>}
         {umschaltFehler && (
           <p className="text-sm text-nein" role="alert">
             {umschaltFehler}

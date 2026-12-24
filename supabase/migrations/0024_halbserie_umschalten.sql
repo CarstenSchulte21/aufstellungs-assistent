@@ -63,6 +63,11 @@ begin
       where n.halbserie_id = p_halbserie and n.spieler_id = a.spieler_id
     );
 
+  -- Reste einer von Hand zurückgenommenen Umschaltung
+  delete from kader_status where halbserie_id = p_halbserie;
+  delete from kader_zuordnung where halbserie_id = p_halbserie;
+  delete from regel_config where halbserie_id = p_halbserie;
+
   insert into kader_status (halbserie_id, spieler_id, status, pausiert_bis, notiz)
   select p_halbserie, k.spieler_id, k.status, k.pausiert_bis, k.notiz
   from kader_status k
