@@ -331,7 +331,11 @@ Rolle: Admin. Plant die Meldung der **nächsten** Halbserie, ohne den laufenden 
 - **Sollstärke (H 1.2/1.3.1):** je Mannschaft mindestens `spielstaerke` Stammspieler; Reservespieler zählen nur in der untersten Mannschaft. RES wird wie in click-TT angezeigt eingetragen.
 - Spieler ohne vergleichbaren Q-TTR werden nicht geprüft (Spielleiter stuft ein).
 
-Starten und Speichern laufen über die Funktionen `meldeplanung_starten` und `meldeplanung_speichern` (nur Admin, je eine Transaktion, nie auf der aktiven Halbserie). Jedes Speichern schreibt geänderte Spielerwerte (alt → neu) sowie die Meldung vorher und nachher ins `audit_log`; hat inzwischen ein anderer Admin gespeichert, wird abgelehnt statt überschrieben. Die verbindliche Meldung erfolgt weiterhin in click-TT; das Aktivschalten der geplanten Halbserie ist Teil des Halbserien-Wechsels (KONZEPT-HALBSERIENWECHSEL.md).
+Starten und Speichern laufen über die Funktionen `meldeplanung_starten` und `meldeplanung_speichern` (nur Admin, je eine Transaktion, nie auf der aktiven Halbserie). Jedes Speichern schreibt geänderte Spielerwerte (alt → neu) sowie die Meldung vorher und nachher ins `audit_log`; hat inzwischen ein anderer Admin gespeichert, wird abgelehnt statt überschrieben. Die verbindliche Meldung erfolgt weiterhin in click-TT.
+
+**Umschalten** (`meldeplanung_aktivieren`, nur Admin, mit Rückfrage, eine Transaktion, Eintrag im `audit_log`): macht die geplante Halbserie zur aktiven und übernimmt `kader_status`, Favoriten und `regel_config`. Stamm: Wer in derselben Mannschaft gemeldet bleibt, behält seinen Stammplatz; wer die Mannschaft wechselt oder neu gemeldet ist, bekommt ihn in der neuen Meldemannschaft; wer nicht mehr gemeldet ist, fällt aus dem Kader. Offene Abfragen der alten Halbserie werden `keine_antwort`, offene Ersatzanfragen `zurueckgezogen`. Spiele werden nicht kopiert. Vorher zeigt die Seite Wechsel, Zu- und Abgänge, offene Regelfehler und noch ausstehende Spiele; danach die nächsten Schritte.
+
+Abwesenheiten gelten auch für Spiele, die später angelegt oder verschoben werden (Trigger auf `spiele`).
 
 ### Phase 2 — Ersatzlogik
 

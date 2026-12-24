@@ -32,6 +32,7 @@ type Props = {
   aktiv: Halbserie;
   plan: Halbserie | null;
   revision: number; // id of the last saved audit entry, 0 = never saved
+  ausstehend: number; // matches of the active Halbserie from today on
   teams: Team[];
   spieler: Stamm[];
   bisher: Meldezeile[];
@@ -116,7 +117,16 @@ function Start({ aktiv }: Props) {
   );
 }
 
-function Planer({ plan, revision: geladen, teams, spieler, bisher, geplant }: Props & { plan: Halbserie }) {
+function Planer({
+  aktiv,
+  plan,
+  revision: geladen,
+  ausstehend,
+  teams,
+  spieler,
+  bisher,
+  geplant,
+}: Props & { plan: Halbserie }) {
   const supabase = createClient();
   const rueckrunde = Number(plan.start.slice(5, 7)) <= 6;
   const nummer = useMemo(() => new Map(teams.map((t) => [t.id, t.nummer])), [teams]);
@@ -134,6 +144,8 @@ function Planer({ plan, revision: geladen, teams, spieler, bisher, geplant }: Pr
   const [liste, setListe] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [fertig, setFertig] = useState<Kennzahlen | null>(null);
+  const [umschaltFehler, setUmschaltFehler] = useState("");
   const { sp, reihen } = stand;
   const offen = JSON.stringify(stand) !== JSON.stringify(basis);
 
@@ -248,6 +260,32 @@ function Planer({ plan, revision: geladen, teams, spieler, bisher, geplant }: Pr
     setBasis(stand);
     setInfo("Gespeichert.");
   }
+
+  async function aktivieren() {
+    if (
+      !window.confirm(
+        `${plan.bezeichnung} jetzt für den ganzen Verein aktiv schalten? ${aktiv.bezeichnung} ist damit abgeschlossen. In der App lässt sich das nicht rückgängig machen.`
+      )
+    )
+      return;
+    setBusy(true);
+    setUmschaltFehler("");
+    const { data, error } = await supabase.rpc("meldeplanung_aktivieren", {
+      p_halbserie: plan.id,
+      p_revision: revision,
+    });
+    setBusy(false);
+    if (error) return setUmschaltFehler("Nicht umgeschaltet: " + error.message);
+    setFertig(data);
+  }
+
+  if (fertig) return <Umgeschaltet plan={plan} zahlen={fertig} />;
+
+  // What the switch changes in the squads, compared with the running Meldung.
+  const gemeldet = teams.flatMap((t) => reihen[t.id].map((id) => ({ id, nr: t.nummer })));
+  const wechsel = gemeldet.filter(({ id, nr }) => vorrunde[id] && vorrunde[id].teamNummer !== nr);
+  const dazu = gemeldet.filter(({ id }) => !vorrunde[id]);
+  const weg = bisher.filter((m) => !gemeldet.some(({ id }) => id === m.spieler_id));
 
   return (
     <div className="space-y-8">
@@ -424,6 +462,91 @@ function Planer({ plan, revision: geladen, teams, spieler, bisher, geplant }: Pr
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="sheet sheet-pad space-y-4">
+        <h2 className="h-section">{plan.bezeichnung} aktiv schalten</h2>
+        <p className="prose-app">
+          Wenn die Meldung so in click-TT genehmigt ist, schaltest du hier den ganzen Verein um.
+          Kader-Status, Favoriten und Regeln kommen aus {aktiv.bezeichnung} mit, die Einsätze zählen
+          wieder ab null. Den Spielplan erfasst du danach.
+        </p>
+        <ul className="space-y-2 text-sm text-ink-2">
+          <li>
+            <strong>Wechseln die Mannschaft, auch als Stamm:</strong>{" "}
+            {wechsel
+              .map(({ id, nr }) => `${sp[id].name} (${vorrunde[id].teamNummer}. → ${nr}.)`)
+              .join(", ") || "niemand"}
+          </li>
+          <li>
+            <strong>Neu dabei:</strong>{" "}
+            {dazu.map(({ id, nr }) => `${sp[id].name} (${nr}.)`).join(", ") || "niemand"}
+          </li>
+          <li>
+            <strong>Nicht mehr gemeldet, fällt aus dem Kader:</strong>{" "}
+            {weg.map((m) => sp[m.spieler_id].name).join(", ") || "niemand"}
+          </li>
+        </ul>
+        {fehler.length > 0 && (
+          <p className="notice notice-nein">
+            Die Prüfung oben zeigt noch {fehler.length === 1 ? "einen Fehler" : `${fehler.length} Fehler`}.
+          </p>
+        )}
+        {ausstehend > 0 && (
+          <p className="notice notice-nein">
+            {ausstehend === 1 ? "Ein Spiel" : `${ausstehend} Spiele`} aus {aktiv.bezeichnung}{" "}
+            {ausstehend === 1 ? "steht" : "stehen"} noch aus. Nach dem Umschalten zeigen Matrix und
+            Spieltage nur noch {plan.bezeichnung}, und niemand wird mehr für alte Spiele gefragt.
+          </p>
+        )}
+        <button onClick={aktivieren} disabled={busy || offen} className="btn btn-primary">
+          Jetzt aktiv schalten
+        </button>
+        {offen && <p className="text-sm text-ink-2">Speichere die Planung zuerst.</p>}
+        {umschaltFehler && (
+          <p className="text-sm text-nein" role="alert">
+            {umschaltFehler}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+type Kennzahlen = { stamm: number; favoriten: number; regeln: number; ersatzanfragen: number; abfragen: number };
+
+function Umgeschaltet({ plan, zahlen }: { plan: Halbserie; zahlen: Kennzahlen }) {
+  const schritte = [
+    { href: "/admin/spielplan", titel: "Spielplan erfassen", text: "Es gibt noch keine Spiele. Danach fragt der Bot wie gewohnt automatisch ab." },
+    { href: "/admin/fuehrung", titel: "Mannschaftsführung prüfen", text: "Wer die Mannschaft gewechselt hat, führt weiterhin die alte." },
+    { href: "/kader", titel: "Kader prüfen", text: "Stamm, Favoriten und wer pausiert." },
+  ];
+  return (
+    <div className="space-y-6">
+      <div className="notice notice-ja" role="status">
+        <Icon name="check" className="mt-0.5 text-ja" />
+        <p>
+          <strong>{plan.bezeichnung} ist aktiv.</strong> Übernommen: {zahlen.stamm} Stammplätze,{" "}
+          {zahlen.favoriten} Favoriten und die Regeln von {zahlen.regeln} Mannschaften. Abgeschlossen:{" "}
+          {zahlen.abfragen} offene Abfragen und {zahlen.ersatzanfragen} Ersatzanfragen der alten
+          Halbserie.
+        </p>
+      </div>
+      <section>
+        <h2 className="h-section mb-3">So geht es weiter</h2>
+        <ul className="sheet rows overflow-hidden">
+          {schritte.map((s) => (
+            <li key={s.href}>
+              <a href={s.href} className="row py-4">
+                <span className="mr-auto">
+                  <span className="block font-bold">{s.titel}</span>
+                  <span className="block text-sm text-ink-2">{s.text}</span>
+                </span>
+                <Icon name="chevron-right" className="text-ink-3" />
+              </a>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

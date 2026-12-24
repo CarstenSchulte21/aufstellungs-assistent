@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/auth";
 import AppShell from "@/components/AppShell";
 import { navFrom } from "@/components/nav";
+import { heuteBerlin } from "@/lib/cron";
 import PlanungClient, { type Meldezeile } from "./PlanungClient";
 
 export const dynamic = "force-dynamic";
@@ -59,8 +60,17 @@ export default async function PlanungPage() {
         .limit(1)
         .maybeSingle()
     : { data: null, error: null };
+  // Matches still to be played drop out of every screen once the next Halbserie is active.
+  const { count: ausstehend, error: e6 } = plan
+    ? await supabase
+        .from("spiele")
+        .select("id", { count: "exact", head: true })
+        .eq("halbserie_id", aktiv!.id)
+        .neq("status", "abgesetzt")
+        .gte("datum", heuteBerlin())
+    : { count: 0, error: null };
   // Saving replaces the whole draft, so never open the planner on a partial load.
-  const fehler = e1 ?? e2 ?? e3 ?? e4 ?? e5;
+  const fehler = e1 ?? e2 ?? e3 ?? e4 ?? e5 ?? e6;
   const von = (id?: string) =>
     ((meld ?? []) as (Meldezeile & { halbserie_id: string })[]).filter((m) => m.halbserie_id === id);
 
@@ -75,11 +85,12 @@ export default async function PlanungPage() {
       {fehler ? (
         <p className="notice notice-nein">
           Die Planung konnte nicht geladen werden ({fehler.message}). Nach einem Update bitte
-          zuerst die Migration 0023_meldeplanung.sql in Supabase ausführen.
+          zuerst die Migrationen 0023 und 0024 in Supabase ausführen.
         </p>
       ) : aktiv ? (
         <PlanungClient
           revision={letzte?.id ?? 0}
+          ausstehend={ausstehend ?? 0}
           aktiv={aktiv}
           plan={plan}
           teams={teams ?? []}

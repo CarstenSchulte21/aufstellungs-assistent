@@ -28,7 +28,7 @@ export default async function AdminPage() {
       href: "/admin/planung",
       icon: "tally",
       titel: "Mannschaftsplanung",
-      text: "Die Meldung der nächsten Halbserie planen und gegen die WTTV-Regeln prüfen.",
+      text: "Die Meldung der nächsten Halbserie planen, gegen die WTTV-Regeln prüfen und umschalten.",
     },
     {
       href: "/admin/fuehrung",

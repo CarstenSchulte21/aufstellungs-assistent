@@ -1,7 +1,9 @@
 # Konzept: Halbserien-Wechsel
 
-Stand: nach Abstimmung mit dem Auftraggeber. Ergänzung zu SPEC.md und
-BACKLOG.md. Beschreibt den geführten Wechsel von einer Halbserie zur nächsten
+Stand: umgesetzt (SPEC.md S13, Migrationen 0023 und 0024), mit drei
+Abweichungen: Es gibt doch einen Entwurf (die geplante Meldung), der Stamm folgt
+bei einem Mannschaftswechsel der neuen Meldung, und Liga/Sollstärke sind noch
+nicht in der Oberfläche änderbar. Ergänzung zu SPEC.md und BACKLOG.md. Beschreibt den geführten Wechsel von einer Halbserie zur nächsten
 (Hinrunde → Rückrunde, Saison → Saison).
 
 ## Getroffene Entscheidungen
@@ -32,8 +34,8 @@ Mannschaftsführer), `benutzer` (Konten, Rollen).
 
 - Der **Einsatzzähler** startet von allein bei 0 — die neue Halbserie hat noch
   keine `einsaetze`-Zeilen. Kein Zurücksetzen nötig.
-- **Abwesenheiten** hängen an Spieler + Datum (nicht an der Halbserie) und
-  wirken automatisch weiter.
+- **Abwesenheiten** hängen an Spieler + Datum (nicht an der Halbserie). Auf den
+  neuen Spielplan wirken sie über einen Trigger beim Anlegen eines Spiels (0024).
 
 **Sonderfall Liga/Sollstärke:** liegen an der Mannschaft (global). Bei
 Auf-/Abstieg werden sie beim Wechsel schlicht aktualisiert. Nebenwirkung: alte
