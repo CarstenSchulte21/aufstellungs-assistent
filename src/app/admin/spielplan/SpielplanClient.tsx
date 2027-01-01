@@ -56,12 +56,13 @@ export default function SpielplanClient({
   );
 
   function upd(id: string, patch: Partial<SpielRow>) {
-    setDraft((d) => ({ ...d, [id]: { ...d[id], ...patch } }));
+    // a match created since the page loaded has no draft yet
+    setDraft((d) => ({ ...d, [id]: { ...(d[id] ?? rows.find((x) => x.id === id)!), ...patch } }));
   }
 
   async function save(id: string) {
-    const r = draft[id];
     const orig = rows.find((x) => x.id === id)!;
+    const r = draft[id] ?? orig;
     setBusy(id);
     await supabase
       .from("spiele")
@@ -84,7 +85,10 @@ export default function SpielplanClient({
         await supabase
           .from("verfuegbarkeiten")
           .update({ status: "angefragt" })
-          .eq("spiel_id", id);
+          .eq("spiel_id", id)
+          .neq("status", "nicht_angefragt") // the daily job asks them in due time
+          // absent players stay cancelled (trigger apply_abwesenheit_auf_spiel)
+          .or("status.neq.abgesagt,kommentar.is.null,kommentar.neq.Abwesenheit");
       }
     }
     setBusy(null);
@@ -143,7 +147,7 @@ export default function SpielplanClient({
               </tr>
             )}
             {sichtbar.map((r0) => {
-              const r = draft[r0.id];
+              const r = draft[r0.id] ?? r0;
               return (
                 <tr key={r0.id}>
                   <td className="px-2 py-1.5 text-sm text-ink-3">
